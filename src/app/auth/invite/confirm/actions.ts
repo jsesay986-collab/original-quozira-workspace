@@ -16,6 +16,14 @@ export type AcceptInviteState = {
   message?: string;
 };
 
+const INVITABLE_PROFILE_ROLES: ReadonlySet<string> = new Set([
+  "admin",
+  "manager",
+  "employee",
+  "accountant",
+  "client",
+]);
+
 export async function acceptInviteFromToken(
   _previousState: AcceptInviteState,
   formData: FormData
@@ -88,7 +96,7 @@ export async function acceptInviteFromToken(
 
   if (
     !profile ||
-    (profile.role !== "client" && profile.role !== "accountant") ||
+    !INVITABLE_PROFILE_ROLES.has(profile.role) ||
     profile.status !== "invited" ||
     profile.email.toLowerCase() !== verified.user.email.toLowerCase()
   ) {
