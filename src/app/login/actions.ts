@@ -5,6 +5,7 @@ import { z } from "zod";
 import { recordAuditEvent, recordAuthenticationEvent } from "@/lib/auth/audit";
 import { getHomePathForRole, isStaffRole } from "@/lib/auth/guards";
 import { consumeAuthRateLimit } from "@/lib/auth/rate-limit";
+import type { AppRole, ProfileStatus } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const loginSchema = z.object({
@@ -19,6 +20,45 @@ export type LoginFormState = {
   };
   message?: string;
 };
+
+const unavailableMessage =
+  "Sign-in is temporarily unavailable. Please try again shortly.";
+
+function logLoginFailure(stage: string, error: unknown, guidance: string) {
+  const details: { name?: string; code?: string } = {};
+  if (typeof error === "object" && error !== null) {
+    if ("name" in error && typeof error.name === "string") {
+      details.name = error.name;
+    }
+    if ("code" in error && typeof error.code === "string") {
+      details.code = error.code;
+    }
+  }
+
+  console.error(`Login ${stage} failed. ${guidance}`, details);
+}
+
+async function signOutAfterLoginFailure(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  stage: string
+) {
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      logLoginFailure(
+        `${stage} sign-out`,
+        error,
+        "The session could not be cleared."
+      );
+    }
+  } catch (error) {
+    logLoginFailure(
+      `${stage} sign-out`,
+      error,
+      "The session could not be cleared."
+    );
+  }
+}
 
 export async function login(
   _previousState: LoginFormState,
@@ -46,64 +86,120 @@ export async function login(
     return { errors };
   }
 
-  if (
-    !(await consumeAuthRateLimit(
+  let allowed: boolean;
+  try {
+    allowed = await consumeAuthRateLimit(
       "login",
       parsed.data.email,
       10,
       15 * 60
-    ))
-  ) {
+    );
+  } catch (error) {
+    logLoginFailure(
+      "rate-limit check",
+      error,
+      "Verify AUTH_RATE_LIMIT_SECRET, SUPABASE_URL, SUPABASE_SECRET_KEY, and the consume_auth_action_rate_limit migration."
+    );
+    return { message: unavailableMessage };
+  }
+
+  if (!allowed) {
     return {
       message: "Too many sign-in attempts. Wait 15 minutes before trying again.",
     };
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  try {
+    supabase = await createSupabaseServerClient();
+  } catch (error) {
+    logLoginFailure(
+      "Supabase client setup",
+      error,
+      "Verify SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+    );
+    return { message: unavailableMessage };
+  }
+
+  let signInResult: Awaited<
+    ReturnType<typeof supabase.auth.signInWithPassword>
+  >;
+  try {
+    signInResult = await supabase.auth.signInWithPassword(parsed.data);
+  } catch (cause) {
+    logLoginFailure(
+      "Supabase sign-in request",
+      cause,
+      "Check Supabase service health."
+    );
+    return { message: unavailableMessage };
+  }
+  const { data, error } = signInResult;
 
   if (error || !data.user) {
     if (error) {
-      console.error("Supabase sign-in failed.", {
-        status: error.status,
-        code: error.code,
-        name: error.name,
-      });
-      await recordAuditEvent(supabase, {
-        actor_id: null,
-        action: "auth.login_failed",
-        entity_type: "authentication",
-        new_data: {
-          code: error.code ?? "unknown",
-          status: error.status ?? null,
-        },
-      });
+      logLoginFailure(
+        "Supabase sign-in request",
+        error,
+        "Check Supabase service health."
+      );
+      try {
+        await recordAuditEvent(supabase, {
+          actor_id: null,
+          action: "auth.login_failed",
+          entity_type: "authentication",
+          new_data: {
+            code: error.code ?? "unknown",
+            status: error.status ?? null,
+          },
+        });
+      } catch (auditError) {
+        logLoginFailure(
+          "failed-login audit recording",
+          auditError,
+          "Check the audit_logs table and service-role configuration."
+        );
+      }
     }
 
     return {
       message:
         error?.status !== undefined && error.status >= 500
-          ? "The sign-in service is temporarily unavailable. Please try again shortly."
+          ? unavailableMessage
           : "Sign-in failed. Check your credentials and confirm your email address is verified.",
     };
   }
 
-  const { data: profile, error: profileError } = await supabase
+  const profileQuery = supabase
     .from("profiles")
     .select("role, status")
-    .eq("id", data.user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    throw profileError;
+    .eq("id", data.user.id);
+  let profile: { role: AppRole; status: ProfileStatus } | null;
+  try {
+    const { data: profileData, error: profileError } =
+      await profileQuery.maybeSingle();
+    if (profileError) {
+      logLoginFailure(
+        "profile lookup",
+        profileError,
+        "Check the profiles table and Supabase service health."
+      );
+      await signOutAfterLoginFailure(supabase, "profile lookup");
+      return { message: unavailableMessage };
+    }
+    profile = profileData;
+  } catch (error) {
+    logLoginFailure(
+      "profile lookup",
+      error,
+      "Check the profiles table and Supabase service health."
+    );
+    await signOutAfterLoginFailure(supabase, "profile lookup");
+    return { message: unavailableMessage };
   }
 
   if (!profile || profile.status !== "active") {
-    const { error: signOutError } = await supabase.auth.signOut();
-
-    if (signOutError) {
-      throw signOutError;
-    }
+    await signOutAfterLoginFailure(supabase, "inactive account");
 
     return {
       message:
@@ -112,22 +208,60 @@ export async function login(
   }
 
   if (isStaffRole(profile.role)) {
-    const { data: factors, error: factorsError } =
-      await supabase.auth.mfa.listFactors();
+    let factorsResult: Awaited<
+      ReturnType<typeof supabase.auth.mfa.listFactors>
+    >;
+    try {
+      factorsResult = await supabase.auth.mfa.listFactors();
+    } catch (error) {
+      logLoginFailure(
+        "MFA factor lookup",
+        error,
+        "Check Supabase MFA service health."
+      );
+      await signOutAfterLoginFailure(supabase, "MFA factor lookup");
+      return { message: unavailableMessage };
+    }
+    const { data: factors, error: factorsError } = factorsResult;
 
     if (factorsError) {
-      throw factorsError;
+      logLoginFailure(
+        "MFA factor lookup",
+        factorsError,
+        "Check Supabase MFA service health."
+      );
+      await signOutAfterLoginFailure(supabase, "MFA factor lookup");
+      return { message: unavailableMessage };
     }
 
     redirect(factors.totp.length > 0 ? "/mfa/verify" : "/mfa/setup");
   }
 
   if (profile.role === "client") {
-    const { data: factors, error: factorsError } =
-      await supabase.auth.mfa.listFactors();
+    let factorsResult: Awaited<
+      ReturnType<typeof supabase.auth.mfa.listFactors>
+    >;
+    try {
+      factorsResult = await supabase.auth.mfa.listFactors();
+    } catch (error) {
+      logLoginFailure(
+        "MFA factor lookup",
+        error,
+        "Check Supabase MFA service health."
+      );
+      await signOutAfterLoginFailure(supabase, "MFA factor lookup");
+      return { message: unavailableMessage };
+    }
+    const { data: factors, error: factorsError } = factorsResult;
 
     if (factorsError) {
-      throw factorsError;
+      logLoginFailure(
+        "MFA factor lookup",
+        factorsError,
+        "Check Supabase MFA service health."
+      );
+      await signOutAfterLoginFailure(supabase, "MFA factor lookup");
+      return { message: unavailableMessage };
     }
 
     if (factors.totp.length > 0) {
@@ -135,6 +269,15 @@ export async function login(
     }
   }
 
-  await recordAuthenticationEvent(supabase, data.user.id, "auth.login");
+  try {
+    await recordAuthenticationEvent(supabase, data.user.id, "auth.login");
+  } catch (auditError) {
+    logLoginFailure(
+      "successful-login audit recording",
+      auditError,
+      "Check the audit_logs table and service-role configuration."
+    );
+    return { message: unavailableMessage };
+  }
   redirect(getHomePathForRole(profile.role));
 }

@@ -66,41 +66,87 @@ function redirectToLogin(request: NextRequest, sessionResponse: NextResponse) {
   return response;
 }
 
+function redirectToAuthUnavailable(
+  request: NextRequest,
+  sessionResponse: NextResponse
+) {
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("error", "auth-unavailable");
+  const response = NextResponse.redirect(loginUrl);
+  preserveSessionHeaders(sessionResponse, response);
+  return response;
+}
+
+function logProxyAuthFailure(stage: string, error: unknown, guidance: string) {
+  const details: { name?: string; code?: string } = {};
+  if (typeof error === "object" && error !== null) {
+    if ("name" in error && typeof error.name === "string") {
+      details.name = error.name;
+    }
+    if ("code" in error && typeof error.code === "string") {
+      details.code = error.code;
+    }
+  }
+
+  console.error(
+    `Protected-route authentication ${stage} failed. ${guidance}`,
+    details
+  );
+}
+
 export async function proxy(request: NextRequest) {
   if (!isProtectedPath(request.nextUrl.pathname)) {
     return NextResponse.next({ request });
   }
 
-  const { url, publishableKey } = getSupabaseServerConfig();
   let supabaseResponse = NextResponse.next({ request });
 
-  const supabase = createServerClient<Database>(url, publishableKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
+  let supabase: ReturnType<typeof createServerClient<Database>>;
+  try {
+    const { url, publishableKey } = getSupabaseServerConfig();
+    supabase = createServerClient<Database>(url, publishableKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          for (const { name, value } of cookiesToSet) {
+            request.cookies.set(name, value);
+          }
+
+          supabaseResponse = NextResponse.next({ request });
+
+          for (const { name, value, options } of cookiesToSet) {
+            supabaseResponse.cookies.set(name, value, options);
+          }
+
+          for (const [name, value] of Object.entries(headers)) {
+            supabaseResponse.headers.set(name, value);
+          }
+        },
       },
-      setAll(cookiesToSet, headers) {
-        for (const { name, value } of cookiesToSet) {
-          request.cookies.set(name, value);
-        }
+    });
+  } catch (error) {
+    logProxyAuthFailure(
+      "client setup",
+      error,
+      "Verify SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+    );
+    return redirectToAuthUnavailable(request, supabaseResponse);
+  }
 
-        supabaseResponse = NextResponse.next({ request });
-
-        for (const { name, value, options } of cookiesToSet) {
-          supabaseResponse.cookies.set(name, value, options);
-        }
-
-        for (const [name, value] of Object.entries(headers)) {
-          supabaseResponse.headers.set(name, value);
-        }
-      },
-    },
-  });
-
-  const { data: claimsData, error } = await supabase.auth.getClaims();
+  let claimsResult: Awaited<ReturnType<typeof supabase.auth.getClaims>>;
+  try {
+    claimsResult = await supabase.auth.getClaims();
+  } catch (cause) {
+    logProxyAuthFailure("claim lookup", cause, "Check Supabase service health.");
+    return redirectToAuthUnavailable(request, supabaseResponse);
+  }
+  const { data: claimsData, error } = claimsResult;
 
   if (error && !isInvalidSessionError(error)) {
-    throw error;
+    logProxyAuthFailure("claim lookup", error, "Check Supabase service health.");
+    return redirectToAuthUnavailable(request, supabaseResponse);
   }
 
   const claims = claimsData?.claims;

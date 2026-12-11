@@ -10,7 +10,7 @@ export const metadata = {
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ invitation?: string }>;
+  searchParams: Promise<{ error?: string; invitation?: string }>;
 }) {
   return (
     <Suspense
@@ -28,9 +28,9 @@ export default function LoginPage({
 async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ invitation?: string }>;
+  searchParams: Promise<{ error?: string; invitation?: string }>;
 }) {
-  const { invitation } = await searchParams;
+  const { error, invitation } = await searchParams;
 
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-[var(--brand-navy-deep)] px-4 py-12">
@@ -49,6 +49,11 @@ async function LoginContent({
             Access is available to invited and activated users only.
           </p>
         </div>
+        {error === "auth-unavailable" && (
+          <p className="mb-5 text-sm text-red-700" role="alert">
+            Sign-in is temporarily unavailable. Please try again shortly.
+          </p>
+        )}
         {invitation === "accepted" && (
           <p className="mb-5 text-sm text-emerald-800" role="status">
             Invitation accepted. Sign in with your email and new password.
