@@ -1,10 +1,13 @@
 import { Suspense } from "react";
 import { requireAdminProfile } from "@/lib/auth/guards";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
+import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
+import { userHasFinanceAccess } from "@/lib/finance/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SubscriptionForm } from "./subscription-form";
 import { subscriptionStatusLabels } from "@/lib/admin/subscriptions";
 import { notFound } from "next/navigation";
+import { ServicePackageForm } from "./service-package-form";
 
 export const instant = false;
 
@@ -21,27 +24,27 @@ export default function SubscriptionsPage() {
 }
 
 async function SubscriptionsContent() {
-  await requireAdminProfile();
+  const profile = await requireAdminProfile();
   if (!isPhase4Enabled()) notFound();
+  const servicePackagesEnabled = isStaffWorkTrackingEnabled();
+  const canViewFinance = servicePackagesEnabled
+    ? await userHasFinanceAccess(profile, "view")
+    : false;
+  const canCreatePackage = servicePackagesEnabled
+    ? await userHasFinanceAccess(profile, "full")
+    : false;
   const supabase = await createSupabaseServerClient();
   const [
     clientsResult,
     clientDetailsResult,
     servicesResult,
     serviceRatesResult,
-    subscriptionsResult,
     subscriptionRatesResult,
   ] = await Promise.all([
     supabase.from("clients").select("id, company_name").order("company_name"),
     supabase.from("client_staff_details").select("client_id, status"),
     supabase.from("services").select("id, name, active").order("name"),
     supabase.rpc("admin_service_rate_cards"),
-    supabase
-      .from("client_subscriptions")
-      .select(
-        "id, client_id, service_id, hours_per_month, start_date, end_date, status"
-      )
-      .order("start_date", { ascending: false }),
     supabase.rpc("admin_subscription_rate_cards"),
   ]);
 
@@ -49,8 +52,57 @@ async function SubscriptionsContent() {
   if (clientDetailsResult.error) throw clientDetailsResult.error;
   if (servicesResult.error) throw servicesResult.error;
   if (serviceRatesResult.error) throw serviceRatesResult.error;
-  if (subscriptionsResult.error) throw subscriptionsResult.error;
   if (subscriptionRatesResult.error) throw subscriptionRatesResult.error;
+
+  let subscriptionData;
+  if (servicePackagesEnabled) {
+    const result = await supabase
+      .from("client_subscriptions")
+      .select(
+        "id, client_id, service_id, hours_per_month, start_date, end_date, status, billing_cycle, activation_invoice_id, assigned_agent_id"
+      )
+      .order("start_date", { ascending: false });
+    if (result.error) throw result.error;
+    subscriptionData = result.data;
+  } else {
+    const result = await supabase
+      .from("client_subscriptions")
+      .select(
+        "id, client_id, service_id, hours_per_month, start_date, end_date, status"
+      )
+      .order("start_date", { ascending: false });
+    if (result.error) throw result.error;
+    subscriptionData = result.data.map((subscription) => ({
+      ...subscription,
+      billing_cycle: "monthly" as const,
+      activation_invoice_id: null,
+      assigned_agent_id: null,
+    }));
+  }
+
+  const agentResult = servicePackagesEnabled
+    ? await supabase
+        .from("profiles")
+        .select("id, full_name, role, job_title")
+        .eq("status", "active")
+        .in("role", ["manager", "employee"])
+        .order("full_name")
+    : null;
+  if (agentResult?.error) throw agentResult.error;
+
+  const invoiceIds = subscriptionData.flatMap((subscription) =>
+    subscription.activation_invoice_id
+      ? [subscription.activation_invoice_id]
+      : []
+  );
+  const invoiceResult =
+    canViewFinance && invoiceIds.length > 0
+      ? await supabase
+          .from("invoices")
+          .select("id, invoice_number, status, balance_due")
+          .in("id", invoiceIds)
+      : null;
+  if (invoiceResult?.error) throw invoiceResult.error;
 
   const clientById = new Map(
     clientsResult.data.map((client) => [client.id, client])
@@ -66,6 +118,9 @@ async function SubscriptionsContent() {
   );
   const subscriptionRateById = new Map(
     subscriptionRatesResult.data.map((rate) => [rate.id, rate])
+  );
+  const invoiceById = new Map(
+    (invoiceResult?.data ?? []).map((invoice) => [invoice.id, invoice])
   );
   const activeClients = clientsResult.data
     .filter((client) => clientStatusById.get(client.id) === "active")
@@ -90,7 +145,12 @@ async function SubscriptionsContent() {
         hourlyRateUsd,
       };
     });
-  const subscriptions = subscriptionsResult.data.map((subscription) => {
+  const agents = (agentResult?.data ?? []).map((agent) => ({
+    id: agent.id,
+    label: `${agent.full_name ?? agent.job_title ?? "Staff member"} — ${agent.role}`,
+  }));
+  const agentLabelById = new Map(agents.map((agent) => [agent.id, agent.label]));
+  const subscriptions = subscriptionData.map((subscription) => {
     const client = clientById.get(subscription.client_id);
     const service = serviceById.get(subscription.service_id);
     const rate = subscriptionRateById.get(subscription.id);
@@ -106,9 +166,19 @@ async function SubscriptionsContent() {
       clientName: client.company_name,
       serviceName: service.name,
       hourlyRateUsd: rate.hourly_rate_usd,
-      monthlyCostUsd: rate.monthly_cost_usd,
+      packageValueUsd:
+        Number(subscription.hours_per_month) * rate.hourly_rate_usd,
+      agentLabel: subscription.assigned_agent_id
+        ? agentLabelById.get(subscription.assigned_agent_id) ?? "Assigned agent"
+        : null,
+      invoice: subscription.activation_invoice_id
+        ? invoiceById.get(subscription.activation_invoice_id) ?? null
+        : null,
     };
   });
+  const today = new Date().toISOString().slice(0, 10);
+  const dueDate = new Date(`${today}T00:00:00.000Z`);
+  dueDate.setUTCDate(dueDate.getUTCDate() + 30);
 
   return (
     <div className="space-y-8">
@@ -120,19 +190,21 @@ async function SubscriptionsContent() {
           Client subscriptions
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-zinc-600">
-          Record active service agreements, monthly hours and approved rate
-          snapshots. Monthly values are recordkeeping estimates only; this
-          module does not invoice or charge clients.
+          {servicePackagesEnabled
+            ? "Configure monthly or one-time service hours, assign an agent, and issue an invoice to the client portal. Hours unlock only after Finance approves full payment."
+            : "Record active service agreements, monthly hours and approved rate snapshots. These values are recordkeeping estimates only; service-package invoicing is not enabled."}
         </p>
       </header>
 
       <section className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <h2 className="text-lg font-semibold">Add a subscription</h2>
+          <h2 className="text-lg font-semibold">
+            {servicePackagesEnabled ? "Create a service package" : "Add a subscription"}
+          </h2>
           <p className="mt-1 text-sm leading-6 text-zinc-600">
-            Only active client companies and active services with an approved
-            non-zero rate can be selected. The current service rate is saved as
-            an immutable-in-history snapshot for this agreement.
+            {servicePackagesEnabled
+              ? "Choose the client, included hours, renewal type and assigned agent. The invoice is created and delivered in the client portal in the same transaction."
+              : "Only active client companies and active services with an approved non-zero rate can be selected. The current service rate is saved as a rate snapshot."}
           </p>
         </div>
         {activeClients.length === 0 ? (
@@ -144,6 +216,25 @@ async function SubscriptionsContent() {
             No active service has an approved non-zero rate. Set an approved
             rate in the Services catalogue before adding a subscription.
           </p>
+        ) : servicePackagesEnabled ? (
+          !canCreatePackage ? (
+            <p className="text-sm leading-6 text-zinc-600">
+              Creating an invoiced package requires active administrator access
+              and full Finance access with MFA.
+            </p>
+          ) : agents.length === 0 ? (
+            <p className="text-sm text-zinc-600">
+              No active managers or employees are available to assign to a service package.
+            </p>
+          ) : (
+            <ServicePackageForm
+              agents={agents}
+              clients={activeClients}
+              defaultDueDate={dueDate.toISOString().slice(0, 10)}
+              defaultStartDate={today}
+              services={availableServices}
+            />
+          )
         ) : (
           <SubscriptionForm
             clients={activeClients}
@@ -170,13 +261,34 @@ async function SubscriptionsContent() {
                     <h3 className="font-semibold">{subscription.clientName}</h3>
                     <p className="mt-1 text-sm text-zinc-600">
                       {subscription.serviceName} ·{" "}
-                      {subscriptionStatusLabels[subscription.status]}
+                      {subscription.billing_cycle === "one_time"
+                        ? "One-time package"
+                        : "Monthly allowance"}{" "}
+                      ·{" "}
+                      {subscription.status === "paused" &&
+                      subscription.activation_invoice_id
+                        ? "Awaiting payment"
+                        : subscriptionStatusLabels[subscription.status]}
                     </p>
+                    {subscription.activation_invoice_id && (
+                      <p className="mt-1 text-xs text-zinc-500">
+                        {subscription.invoice
+                          ? `Invoice ${subscription.invoice.invoice_number} · ${subscription.invoice.status}`
+                          : "Invoice issued to client portal"}
+                      </p>
+                    )}
+                    {subscription.agentLabel && (
+                      <p className="mt-1 text-xs text-zinc-500">
+                        Agent: {subscription.agentLabel}
+                      </p>
+                    )}
                   </div>
                   <p className="text-sm text-zinc-700">
-                    Estimated monthly value:{" "}
+                    {subscription.billing_cycle === "one_time"
+                      ? "Package value: "
+                      : "Monthly value: "}
                     <span className="font-semibold">
-                      USD {subscription.monthlyCostUsd.toFixed(2)}
+                      USD {subscription.packageValueUsd.toFixed(2)}
                     </span>
                   </p>
                 </div>
@@ -188,6 +300,8 @@ async function SubscriptionsContent() {
                     startDate: subscription.start_date,
                     endDate: subscription.end_date,
                     status: subscription.status,
+                    billingCycle: subscription.billing_cycle,
+                    packageLinked: Boolean(subscription.activation_invoice_id),
                   }}
                 />
               </article>

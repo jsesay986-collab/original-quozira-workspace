@@ -23,6 +23,8 @@ type SubscriptionRecord = {
   startDate: string;
   endDate: string | null;
   status: SubscriptionStatus;
+  billingCycle?: "monthly" | "one_time";
+  packageLinked?: boolean;
 };
 
 const initialState: SubscriptionActionState = {};
@@ -74,18 +76,50 @@ export function SubscriptionForm({
       )}
 
       <div className="grid gap-5 md:grid-cols-2">
-        <TextField
-          error={state.errors?.hoursPerMonth}
-          id={`${prefix}-hours`}
-          label="Hours per month"
-          max="999999.99"
-          min="0.01"
-          name="hoursPerMonth"
-          required
-          step="0.01"
-          defaultValue={subscription?.hoursPerMonth.toFixed(2) ?? ""}
-        />
-        {subscription ? (
+        {subscription?.packageLinked ? (
+          <>
+            <input
+              name="hoursPerMonth"
+              type="hidden"
+              value={subscription.hoursPerMonth}
+            />
+            <p className="self-end pb-2 text-sm leading-6 text-zinc-600">
+              {subscription.billingCycle === "one_time"
+                ? "Package hours"
+                : "Hours per month"}
+              : <strong>{subscription.hoursPerMonth.toFixed(2)}</strong>
+            </p>
+          </>
+        ) : (
+          <TextField
+            error={state.errors?.hoursPerMonth}
+            id={`${prefix}-hours`}
+            label={
+              subscription?.billingCycle === "one_time"
+                ? "Package hours"
+                : "Hours per month"
+            }
+            max="999999.99"
+            min="0.01"
+            name="hoursPerMonth"
+            required
+            step="0.01"
+            defaultValue={subscription?.hoursPerMonth.toFixed(2) ?? ""}
+          />
+        )}
+        {subscription?.packageLinked ? (
+          <>
+            <input
+              name="hourlyRateUsd"
+              type="hidden"
+              value={subscription.hourlyRateUsd}
+            />
+            <p className="self-end pb-2 text-sm leading-6 text-zinc-600">
+              Approved rate snapshot:{" "}
+              <strong>USD {subscription.hourlyRateUsd.toFixed(2)} / hour</strong>
+            </p>
+          </>
+        ) : subscription ? (
           <TextField
             error={state.errors?.hourlyRateUsd}
             hint="Enter only the approved rate for this client."
@@ -104,24 +138,45 @@ export function SubscriptionForm({
             rate snapshot.
           </p>
         )}
-        <TextField
-          error={state.errors?.startDate}
-          id={`${prefix}-start`}
-          label="Start date"
-          name="startDate"
-          required
-          type="date"
-          defaultValue={subscription?.startDate ?? ""}
-        />
-        <TextField
-          error={state.errors?.endDate}
-          hint="Leave blank if there is no planned end date."
-          id={`${prefix}-end`}
-          label="End date (optional)"
-          name="endDate"
-          type="date"
-          defaultValue={subscription?.endDate ?? ""}
-        />
+        {subscription?.packageLinked ? (
+          <>
+            <input
+              name="startDate"
+              type="hidden"
+              value={subscription.startDate}
+            />
+            <input
+              name="endDate"
+              type="hidden"
+              value={subscription.endDate ?? ""}
+            />
+            <p className="text-sm leading-6 text-zinc-600">
+              Service dates: {subscription.startDate}
+              {subscription.endDate ? ` to ${subscription.endDate}` : " onward"}
+            </p>
+          </>
+        ) : (
+          <>
+            <TextField
+              error={state.errors?.startDate}
+              id={`${prefix}-start`}
+              label="Start date"
+              name="startDate"
+              required
+              type="date"
+              defaultValue={subscription?.startDate ?? ""}
+            />
+            <TextField
+              error={state.errors?.endDate}
+              hint="Leave blank if there is no planned end date."
+              id={`${prefix}-end`}
+              label="End date (optional)"
+              name="endDate"
+              type="date"
+              defaultValue={subscription?.endDate ?? ""}
+            />
+          </>
+        )}
         {subscription && (
           <SelectField
             error={state.errors?.status}

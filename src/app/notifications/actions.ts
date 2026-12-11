@@ -11,6 +11,7 @@ import {
   sendWorkspaceTestEmail,
 } from "@/lib/phase6/email";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
+import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
 import { recordAuditEvent } from "@/lib/auth/audit";
 
 export type NotificationActionState = {
@@ -24,6 +25,7 @@ const preferencesSchema = z.object({
   ticketUpdates: z.enum(["on", "off"]),
   workRequestUpdates: z.enum(["on", "off"]),
   chatMessages: z.enum(["on", "off"]),
+  billingUpdates: z.enum(["on", "off"]),
 });
 
 export async function markNotificationRead(
@@ -88,6 +90,7 @@ export async function saveNotificationPreferences(
     workRequestUpdates:
       formData.get("workRequestUpdates") === "on" ? "on" : "off",
     chatMessages: formData.get("chatMessages") === "on" ? "on" : "off",
+    billingUpdates: formData.get("billingUpdates") === "on" ? "on" : "off",
   });
 
   if (!parsed.success) {
@@ -95,19 +98,20 @@ export async function saveNotificationPreferences(
   }
 
   const supabase = await createSupabaseServerClient();
+  const preferences = {
+    recipient_id: profile.id,
+    in_app_enabled: parsed.data.inAppEnabled === "on",
+    email_enabled: parsed.data.emailEnabled === "on",
+    ticket_updates: parsed.data.ticketUpdates === "on",
+    work_request_updates: parsed.data.workRequestUpdates === "on",
+    chat_messages: parsed.data.chatMessages === "on",
+    ...(isStaffWorkTrackingEnabled()
+      ? { billing_updates: parsed.data.billingUpdates === "on" }
+      : {}),
+  };
   const { error } = await supabase
     .from("notification_preferences")
-    .upsert(
-      {
-        recipient_id: profile.id,
-        in_app_enabled: parsed.data.inAppEnabled === "on",
-        email_enabled: parsed.data.emailEnabled === "on",
-        ticket_updates: parsed.data.ticketUpdates === "on",
-        work_request_updates: parsed.data.workRequestUpdates === "on",
-        chat_messages: parsed.data.chatMessages === "on",
-      },
-      { onConflict: "recipient_id" }
-    );
+    .upsert(preferences, { onConflict: "recipient_id" });
 
   if (error) throw error;
   revalidatePath("/notifications");

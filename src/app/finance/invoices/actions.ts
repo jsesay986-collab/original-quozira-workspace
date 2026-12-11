@@ -154,6 +154,20 @@ export async function updateInvoiceStatus(
     return { message: "Choose a valid invoice and status." };
   }
 
+  const { data: currentInvoice, error: currentInvoiceError } = await supabase
+    .from("invoices")
+    .select("id, balance_due")
+    .eq("id", invoiceId.data)
+    .maybeSingle();
+  if (currentInvoiceError) throw currentInvoiceError;
+  if (!currentInvoice) return { message: "The invoice could not be found." };
+  if (status.data === "paid" && Number(currentInvoice.balance_due) > 0) {
+    return {
+      message:
+        "Approve a payment claim or record the full payment before marking this invoice paid.",
+    };
+  }
+
   const { data: updated, error } = await supabase
     .from("invoices")
     .update({ status: status.data, updated_by: profile.id })
@@ -175,6 +189,8 @@ export async function updateInvoiceStatus(
     createSupabaseAdminClient()
   );
   revalidatePath("/finance/invoices");
+  revalidatePath("/portal/invoices");
+  revalidatePath("/portal/services");
   return { message: "Invoice status updated.", success: true };
 }
 
@@ -223,11 +239,26 @@ export async function reviewInvoicePaymentClaim(
   } else {
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")
-      .select("id, invoice_number, amount_paid, balance_due, total, status")
+      .select("id, invoice_number, amount_paid, balance_due, total, currency, status")
       .eq("id", claim.invoice_id)
       .maybeSingle();
     if (invoiceError) throw invoiceError;
     if (!invoice) return { message: "The linked invoice could not be found." };
+    if (invoice.status === "void" || Number(invoice.balance_due) <= 0) {
+      return { message: "This invoice no longer has an outstanding balance." };
+    }
+    if (claim.currency !== invoice.currency) {
+      return { message: "The payment claim currency does not match the invoice." };
+    }
+    if (
+      Math.round(Number(claim.amount) * 100) >
+      Math.round(Number(invoice.balance_due) * 100)
+    ) {
+      return {
+        message:
+          "The claimed amount exceeds the invoice balance. Reject this claim and ask the client to resubmit the correct amount.",
+      };
+    }
 
     const amountPaid = Number(invoice.amount_paid) + Number(claim.amount);
     const balanceDue = Math.max(0, Number(invoice.total) - amountPaid);
@@ -292,6 +323,7 @@ export async function reviewInvoicePaymentClaim(
   revalidatePath("/finance/invoices");
   revalidatePath("/finance/payments");
   revalidatePath("/portal/invoices");
+  revalidatePath("/portal/services");
   return {
     message:
       decision.data === "approved"

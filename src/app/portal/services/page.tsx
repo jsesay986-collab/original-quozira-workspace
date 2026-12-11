@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requireClientProfile } from "@/lib/auth/guards";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
+import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 
@@ -39,6 +40,7 @@ async function PortalServicesContent({
   const validMonth =
     requestedMonth === undefined || /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth);
   const month = validMonth && requestedMonth ? requestedMonth : currentMonth;
+  const staffWorkTrackingEnabled = isStaffWorkTrackingEnabled();
   const supabase = await createSupabaseServerClient();
   const { data: services, error } = await supabase.rpc(
     "client_monthly_service_usage",
@@ -52,7 +54,11 @@ async function PortalServicesContent({
       <PageHeader
         eyebrow="Client Portal"
         title="My Services"
-        description="Review your active service agreements and monthly hour usage. These figures are usage records, not invoices or charges."
+        description={
+          staffWorkTrackingEnabled
+            ? "Review paid service packages and the hours remaining. Monthly allowances reset each month; one-time package hours carry forward until used or the package ends."
+            : "Review your active service agreements and monthly hour usage. These figures are usage records, not invoices or charges."
+        }
       />
 
       <Card>
@@ -93,13 +99,17 @@ async function PortalServicesContent({
           {services.map((service) => (
             <li
               className="space-y-3"
-              key={service.service_id}
+              key={service.subscription_id ?? service.service_id}
             >
               <Card className="h-full">
                 <h2 className="text-lg font-semibold">{service.service_name}</h2>
                 <dl className="mt-4 grid grid-cols-2 gap-4">
                 <UsageValue
-                  label="Monthly hours"
+                  label={
+                    service.billing_cycle === "one_time"
+                      ? "Purchased hours"
+                      : "Monthly hours"
+                  }
                   value={service.hours_per_month}
                 />
                 <UsageValue label="Hours used" value={service.hours_used} />

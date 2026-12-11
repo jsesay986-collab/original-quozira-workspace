@@ -5,7 +5,10 @@ import { z } from "zod";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { requireAdminProfile } from "@/lib/auth/guards";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
+import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
+import { requireFinanceAccess } from "@/lib/finance/access";
 import {
+  createServicePackageSchema,
   createSubscriptionSchema,
   type SubscriptionFormField,
   updateSubscriptionSchema,
@@ -34,7 +37,12 @@ function getValidationErrors(
     if (
       field === "clientId" ||
       field === "serviceId" ||
+      field === "hours" ||
       field === "hoursPerMonth" ||
+      field === "billingCycle" ||
+      field === "agentId" ||
+      field === "dueDate" ||
+      field === "numberPrefix" ||
       field === "hourlyRateUsd" ||
       field === "startDate" ||
       field === "endDate" ||
@@ -150,6 +158,93 @@ export async function createSubscription(
   };
 }
 
+export async function createServicePackage(
+  _previousState: SubscriptionActionState,
+  formData: FormData
+): Promise<SubscriptionActionState> {
+  if (!isPhase4Enabled() || !isStaffWorkTrackingEnabled()) {
+    return { message: "Service package invoicing is not enabled in this environment." };
+  }
+
+  const actor = await requireAdminProfile();
+  const parsed = createServicePackageSchema.safeParse({
+    clientId: formData.get("clientId"),
+    serviceId: formData.get("serviceId"),
+    hours: formData.get("hours"),
+    billingCycle: formData.get("billingCycle"),
+    agentId: formData.get("agentId"),
+    startDate: formData.get("startDate"),
+    endDate: getEndDate(formData),
+    dueDate: formData.get("dueDate"),
+    numberPrefix:
+      typeof formData.get("numberPrefix") === "string" &&
+      String(formData.get("numberPrefix")).trim() !== ""
+        ? String(formData.get("numberPrefix"))
+        : null,
+  });
+
+  if (!parsed.success) {
+    return { errors: getValidationErrors(parsed.error.issues) };
+  }
+
+  const { profile, supabase } = await requireFinanceAccess("full");
+  if (profile.id !== actor.id) {
+    throw new Error("The authenticated administrator changed during package creation.");
+  }
+
+  const { data, error } = await supabase.rpc(
+    "create_client_service_package_invoice",
+    {
+      target_client_id: parsed.data.clientId,
+      target_service_id: parsed.data.serviceId,
+      target_hours: parsed.data.hours,
+      target_billing_cycle: parsed.data.billingCycle,
+      target_start_date: parsed.data.startDate,
+      target_end_date: parsed.data.endDate,
+      target_due_date: parsed.data.dueDate,
+      target_agent_id: parsed.data.agentId,
+      target_number_prefix: parsed.data.numberPrefix,
+    }
+  );
+
+  if (error) {
+    return { message: error.message };
+  }
+  const createdPackage = data?.[0];
+  if (!createdPackage) {
+    throw new Error("The package invoice was not returned after successful creation.");
+  }
+
+  await recordAuditEvent(
+    supabase,
+    {
+      actor_id: profile.id,
+      action: "subscription.service_package_created_and_invoiced",
+      entity_type: "client_subscription",
+      entity_id: createdPackage.subscription_id,
+      new_data: {
+        client_id: parsed.data.clientId,
+        service_id: parsed.data.serviceId,
+        hours: parsed.data.hours,
+        billing_cycle: parsed.data.billingCycle,
+        assigned_agent_id: parsed.data.agentId,
+        invoice_id: createdPackage.invoice_id,
+        invoice_number: createdPackage.invoice_number,
+      },
+    },
+    createSupabaseAdminClient()
+  );
+
+  revalidatePath("/admin/subscriptions");
+  revalidatePath("/finance/invoices");
+  revalidatePath("/portal/invoices");
+  revalidatePath("/portal/services");
+  return {
+    message: `Invoice ${createdPackage.invoice_number} was sent to the client portal. Service hours unlock after Finance approves full payment.`,
+    success: true,
+  };
+}
+
 export async function updateSubscription(
   _previousState: SubscriptionActionState,
   formData: FormData
@@ -173,14 +268,23 @@ export async function updateSubscription(
   }
 
   const supabase = await createSupabaseServerClient();
+  const existingSubscriptionQuery = isStaffWorkTrackingEnabled()
+    ? supabase
+        .from("client_subscriptions")
+        .select(
+          "id, client_id, service_id, hours_per_month, start_date, end_date, status, activation_invoice_id"
+        )
+        .eq("id", parsed.data.subscriptionId)
+        .maybeSingle()
+    : supabase
+        .from("client_subscriptions")
+        .select(
+          "id, client_id, service_id, hours_per_month, start_date, end_date, status"
+        )
+        .eq("id", parsed.data.subscriptionId)
+        .maybeSingle();
   const [existingResult, rateCardsResult] = await Promise.all([
-    supabase
-      .from("client_subscriptions")
-      .select(
-        "id, client_id, service_id, hours_per_month, start_date, end_date, status"
-      )
-      .eq("id", parsed.data.subscriptionId)
-      .maybeSingle(),
+    existingSubscriptionQuery,
     supabase.rpc("admin_subscription_rate_cards"),
   ]);
 
@@ -199,6 +303,23 @@ export async function updateSubscription(
   );
   if (!previousRate) {
     throw new Error("The subscription rate snapshot could not be loaded.");
+  }
+
+  const linkedInvoiceId =
+    "activation_invoice_id" in existingResult.data
+      ? existingResult.data.activation_invoice_id
+      : null;
+  if (
+    linkedInvoiceId &&
+    (Number(existingResult.data.hours_per_month) !== parsed.data.hoursPerMonth ||
+      Number(previousRate.hourly_rate_usd) !== parsed.data.hourlyRateUsd ||
+      existingResult.data.start_date !== parsed.data.startDate ||
+      existingResult.data.end_date !== parsed.data.endDate)
+  ) {
+    return {
+      message:
+        "Invoice-linked package terms cannot be edited. Create an additional package for more hours.",
+    };
   }
 
   const { data: subscription, error: updateError } = await supabase

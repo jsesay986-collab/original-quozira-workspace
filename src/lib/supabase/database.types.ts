@@ -57,7 +57,8 @@ export type NotificationType =
   | "work_request_created"
   | "work_request_updated"
   | "chat_message"
-  | "assignment";
+  | "assignment"
+  | "invoice_issued";
 export type EmailAttemptStatus =
   | "not_configured"
   | "queued"
@@ -406,6 +407,9 @@ export type Database = {
           client_id: string;
           service_id: string;
           hours_per_month: number;
+          billing_cycle: "monthly" | "one_time";
+          activation_invoice_id: string | null;
+          assigned_agent_id: string | null;
           hourly_rate_usd: number;
           start_date: string;
           end_date: string | null;
@@ -418,6 +422,9 @@ export type Database = {
           client_id: string;
           service_id: string;
           hours_per_month: number;
+          billing_cycle?: "monthly" | "one_time";
+          activation_invoice_id?: string | null;
+          assigned_agent_id?: string | null;
           hourly_rate_usd: number;
           start_date: string;
           end_date?: string | null;
@@ -430,6 +437,9 @@ export type Database = {
           client_id?: string;
           service_id?: string;
           hours_per_month?: number;
+          billing_cycle?: "monthly" | "one_time";
+          activation_invoice_id?: string | null;
+          assigned_agent_id?: string | null;
           hourly_rate_usd?: number;
           start_date?: string;
           end_date?: string | null;
@@ -450,6 +460,20 @@ export type Database = {
             columns: ["service_id"];
             isOneToOne: false;
             referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_subscriptions_activation_invoice_id_fkey";
+            columns: ["activation_invoice_id"];
+            isOneToOne: true;
+            referencedRelation: "invoices";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_subscriptions_assigned_agent_id_fkey";
+            columns: ["assigned_agent_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -684,6 +708,103 @@ export type Database = {
           },
           {
             foreignKeyName: "time_entries_task_id_project_id_fkey";
+            columns: ["task_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      staff_attendance_sessions: {
+        Row: {
+          id: string;
+          employee_id: string;
+          clocked_in_at: string;
+          clocked_out_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          clocked_in_at?: string;
+          clocked_out_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          employee_id?: string;
+          clocked_in_at?: string;
+          clocked_out_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_sessions_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_work_timers: {
+        Row: {
+          id: string;
+          employee_id: string;
+          subscription_id: string;
+          client_id: string;
+          project_id: string | null;
+          task_id: string | null;
+          description: string;
+          started_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          subscription_id: string;
+          client_id: string;
+          project_id?: string | null;
+          task_id?: string | null;
+          description?: string;
+          started_at?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          employee_id?: string;
+          subscription_id?: string;
+          client_id?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+          description?: string;
+          started_at?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_work_timers_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_work_timers_subscription_id_client_id_fkey";
+            columns: ["subscription_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "client_subscriptions";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "staff_work_timers_project_id_client_id_fkey";
+            columns: ["project_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "staff_work_timers_task_id_project_id_fkey";
             columns: ["task_id", "project_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
@@ -1390,6 +1511,7 @@ export type Database = {
           ticket_updates: boolean;
           work_request_updates: boolean;
           chat_messages: boolean;
+          billing_updates: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1400,6 +1522,7 @@ export type Database = {
           ticket_updates?: boolean;
           work_request_updates?: boolean;
           chat_messages?: boolean;
+          billing_updates?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1410,6 +1533,7 @@ export type Database = {
           ticket_updates?: boolean;
           work_request_updates?: boolean;
           chat_messages?: boolean;
+          billing_updates?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1663,11 +1787,52 @@ export type Database = {
       client_monthly_service_usage: {
         Args: { target_month: string };
         Returns: {
+          subscription_id: string;
           service_id: string;
           service_name: string;
           hours_per_month: number;
+          billing_cycle: "monthly" | "one_time";
           hours_used: number;
           hours_remaining: number;
+        }[];
+      };
+      start_staff_attendance: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      end_staff_attendance: {
+        Args: { target_session_id: string };
+        Returns: string;
+      };
+      start_staff_work_timer: {
+        Args: {
+          target_subscription_id: string;
+          target_project_id?: string | null;
+          target_task_id?: string | null;
+          target_description?: string;
+        };
+        Returns: string;
+      };
+      stop_staff_work_timer: {
+        Args: { target_timer_id: string };
+        Returns: number;
+      };
+      create_client_service_package_invoice: {
+        Args: {
+          target_client_id: string;
+          target_service_id: string;
+          target_hours: number;
+          target_billing_cycle: "monthly" | "one_time";
+          target_start_date: string;
+          target_end_date: string | null;
+          target_due_date: string;
+          target_agent_id: string;
+          target_number_prefix?: string | null;
+        };
+        Returns: {
+          subscription_id: string;
+          invoice_id: string;
+          invoice_number: string;
         }[];
       };
       admin_service_rate_cards: {

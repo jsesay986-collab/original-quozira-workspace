@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { requireStaffProfile } from "@/lib/auth/guards";
 import { getAdminDashboardSummary } from "@/lib/admin/dashboard";
 import { Card, PageHeader } from "@/components/ui";
+import { StaffWorkOverview } from "./staff-work-overview";
 
 export const instant = false;
 
@@ -28,17 +29,7 @@ async function AdminDashboardContent() {
   const profile = await requireStaffProfile();
 
   if (profile.role !== "super_admin" && profile.role !== "admin") {
-    return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Staff workspace
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">
-          Your staff access is confirmed. Administrative metrics and workspace
-          settings are available only to administrators.
-        </p>
-      </section>
-    );
+    return <StaffWorkOverview profileId={profile.id} role={profile.role} />;
   }
 
   const summary = await getAdminDashboardSummary();
@@ -113,6 +104,7 @@ async function AdminDashboardContent() {
           )}
         </div>
       </section>
+      <StaffWorkOverview profileId={profile.id} role={profile.role} />
     </div>
   );
 }

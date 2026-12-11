@@ -13,6 +13,7 @@
     "test:phase6:local": "node scripts/test-phase6-pglite.mjs",
     "test:phase7:local": "node scripts/test-phase7-pglite.mjs",
     "test:phase8:local": "node scripts/test-phase8-pglite.mjs",
+    "test:staff-work-tracking:local": "node scripts/test-staff-work-tracking-pglite.mjs",
     "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

@@ -7,6 +7,7 @@ import { getEmailConfigurationStatus } from "@/lib/phase6/email";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { NotificationPreferencesForm, TestEmailForm } from "./preference-forms";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
+import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
 
 export const instant = false;
 
@@ -24,6 +25,7 @@ async function NotificationsContent() {
   await io();
   if (!isPhase6Enabled()) notFound();
   const profile = await requireActiveProfile();
+  const staffWorkTrackingEnabled = isStaffWorkTrackingEnabled();
   const supabase = await createSupabaseServerClient();
   const [notificationsResult, preferencesResult, attemptsResult] =
     await Promise.all([
@@ -48,10 +50,21 @@ async function NotificationsContent() {
             .limit(20)
         : Promise.resolve({ data: null, error: null }),
     ]);
+  const billingPreferenceResult = staffWorkTrackingEnabled
+    ? await supabase
+          .from("notification_preferences")
+          .select("billing_updates")
+          .eq("recipient_id", profile.id)
+          .maybeSingle()
+    : null;
 
   const queryErrors = [
     { operation: "notifications", error: notificationsResult.error },
     { operation: "notification preferences", error: preferencesResult.error },
+    {
+        operation: "billing notification preference",
+        error: billingPreferenceResult?.error ?? null,
+    },
     { operation: "email attempts", error: attemptsResult.error },
   ].filter(({ error }) => error !== null);
 
@@ -118,12 +131,15 @@ async function NotificationsContent() {
     );
   }
 
-  const preferences = preferencesResult.data ?? {
-    in_app_enabled: true,
-    email_enabled: false,
-    ticket_updates: true,
-    work_request_updates: true,
-    chat_messages: true,
+  const preferences = {
+    ...(preferencesResult.data ?? {
+      in_app_enabled: true,
+      email_enabled: false,
+      ticket_updates: true,
+      work_request_updates: true,
+      chat_messages: true,
+    }),
+    billing_updates: billingPreferenceResult?.data?.billing_updates ?? true,
   };
   const emailStatus = getEmailConfigurationStatus();
   const successfulTest = attemptsResult.data?.find(
@@ -191,7 +207,10 @@ async function NotificationsContent() {
         )}
       </section>
 
-      <NotificationPreferencesForm preferences={preferences} />
+      <NotificationPreferencesForm
+        preferences={preferences}
+        showBillingUpdates={staffWorkTrackingEnabled}
+      />
 
       {(profile.role === "super_admin" || profile.role === "admin") && (
         <section className="space-y-4">

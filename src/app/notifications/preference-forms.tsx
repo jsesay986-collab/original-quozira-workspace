@@ -12,6 +12,7 @@ const initialState: NotificationActionState = {};
 
 export function NotificationPreferencesForm({
   preferences,
+  showBillingUpdates,
 }: {
   preferences: {
     in_app_enabled: boolean;
@@ -19,7 +20,9 @@ export function NotificationPreferencesForm({
     ticket_updates: boolean;
     work_request_updates: boolean;
     chat_messages: boolean;
+    billing_updates?: boolean;
   };
+  showBillingUpdates: boolean;
 }) {
   const [state, action, pending] = useActionState(
     saveNotificationPreferences,
@@ -35,6 +38,9 @@ export function NotificationPreferencesForm({
         ["ticketUpdates", "Support ticket updates", preferences.ticket_updates],
         ["workRequestUpdates", "Work-request updates", preferences.work_request_updates],
         ["chatMessages", "Chat messages", preferences.chat_messages],
+        ...(showBillingUpdates
+          ? [["billingUpdates", "Service invoice notifications", preferences.billing_updates ?? true]]
+          : []),
       ].map(([name, label, checked]) => (
         <label className="flex min-h-11 items-center gap-3 text-sm" key={String(name)}>
           <input

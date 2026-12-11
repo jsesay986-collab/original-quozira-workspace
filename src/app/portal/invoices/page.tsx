@@ -35,6 +35,7 @@ async function PortalInvoicesContent() {
       .from("invoices")
       .select("id, invoice_number, status, issue_date, due_date, currency, total, amount_paid, balance_due")
       .eq("client_id", membership.client_id)
+      .neq("status", "draft")
       .order("issue_date", { ascending: false }),
     supabase
       .from("invoice_payment_claims")
@@ -44,6 +45,29 @@ async function PortalInvoicesContent() {
   ]);
   if (invoiceResult.error) throw invoiceResult.error;
   if (claimResult.error) throw claimResult.error;
+
+  const invoiceItemsResult =
+    invoiceResult.data.length > 0
+      ? await supabase
+          .from("invoice_items")
+          .select("id, invoice_id, description, quantity, unit_price, line_total, sort_order")
+          .in(
+            "invoice_id",
+            invoiceResult.data.map((invoice) => invoice.id)
+          )
+          .order("sort_order")
+      : null;
+  if (invoiceItemsResult?.error) throw invoiceItemsResult.error;
+
+  const itemsByInvoice = new Map<
+    string,
+    NonNullable<typeof invoiceItemsResult>["data"]
+  >();
+  for (const item of invoiceItemsResult?.data ?? []) {
+    const items = itemsByInvoice.get(item.invoice_id) ?? [];
+    items.push(item);
+    itemsByInvoice.set(item.invoice_id, items);
+  }
 
   const claimsByInvoice = new Map<string, typeof claimResult.data>();
   for (const claim of claimResult.data ?? []) {
@@ -68,6 +92,7 @@ async function PortalInvoicesContent() {
         <section className="space-y-4">
           {invoiceResult.data.map((invoice) => {
             const claims = claimsByInvoice.get(invoice.id) ?? [];
+            const items = itemsByInvoice.get(invoice.id) ?? [];
             const canClaim = invoice.status !== "paid" &&
               invoice.status !== "void" &&
               Number(invoice.balance_due) > 0;
@@ -102,6 +127,38 @@ async function PortalInvoicesContent() {
                     </dd>
                   </div>
                 </dl>
+                {items.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[32rem] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-zinc-200 text-zinc-500">
+                          <th className="py-2 pr-4 font-medium">Description</th>
+                          <th className="py-2 pr-4 text-right font-medium">Hours / quantity</th>
+                          <th className="py-2 pr-4 text-right font-medium">Rate</th>
+                          <th className="py-2 text-right font-medium">Line total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {items.map((item) => (
+                          <tr className="border-b border-zinc-100" key={item.id}>
+                            <td className="py-2 pr-4">{item.description}</td>
+                            <td className="py-2 pr-4 text-right">
+                              {Number(item.quantity).toLocaleString(undefined, {
+                                maximumFractionDigits: 2,
+                              })}
+                            </td>
+                            <td className="py-2 pr-4 text-right">
+                              {invoice.currency} {Number(item.unit_price).toFixed(2)}
+                            </td>
+                            <td className="py-2 text-right">
+                              {invoice.currency} {Number(item.line_total).toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {claims.length > 0 && (
                   <div className="rounded-lg bg-zinc-50 p-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">

@@ -62,6 +62,7 @@ create policy invoices_client_view
       where membership.user_id = (select auth.uid())
         and membership.client_id = invoices.client_id
     )
+    and invoices.status <> 'draft'
   );
 
 create policy invoice_items_client_view
@@ -74,6 +75,7 @@ create policy invoice_items_client_view
         on membership.client_id = invoice.client_id
       where invoice.id = invoice_items.invoice_id
         and membership.user_id = (select auth.uid())
+        and invoice.status <> 'draft'
     )
   );
 
@@ -101,6 +103,16 @@ create policy invoice_payment_claims_client_submit
       from public.client_users membership
       where membership.user_id = (select auth.uid())
         and membership.client_id = invoice_payment_claims.client_id
+    )
+    and exists (
+      select 1
+      from public.invoices invoice
+      where invoice.id = invoice_payment_claims.invoice_id
+        and invoice.client_id = invoice_payment_claims.client_id
+        and invoice.status in ('sent', 'partial')
+        and invoice.balance_due > 0
+        and invoice.currency = invoice_payment_claims.currency
+        and invoice_payment_claims.amount <= invoice.balance_due
     )
   );
 
