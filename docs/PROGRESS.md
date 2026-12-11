@@ -444,7 +444,7 @@ Every new schema/policy requires a reviewed migration and isolated RLS tests bef
 ## Deployment checklist (deferred)
 
 - Change the Supabase Site URL from `http://localhost:3000` to `https://workspace.quozira.com` during deployment.
-- Add `https://workspace.quozira.com/**` to Supabase Redirect URLs during deployment.
+- The current verified Workspace host is `https://original-quozira-workspace.vercel.app`. Add `https://original-quozira-workspace.vercel.app/**` to the Supabase Auth Redirect URLs before relying on hosted invite/password-reset links. Do not change the Supabase Site URL solely to make these explicit redirects work.
 - Add a Vercel preview redirect pattern only after the actual Vercel project host is known; keep the pattern limited to this project.
 
 ## Manual migration application log

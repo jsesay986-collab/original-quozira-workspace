@@ -2,15 +2,15 @@ import "server-only";
 
 export function getWorkspaceUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const vercelProductionUrl =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
-    process.env.VERCEL_URL?.trim();
+  const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   const resolvedUrl = configuredUrl ||
     (vercelProductionUrl
       ? vercelProductionUrl.startsWith("http")
         ? vercelProductionUrl
         : `https://${vercelProductionUrl}`
-      : "http://localhost:3000");
+      : process.env.VERCEL
+        ? "https://original-quozira-workspace.vercel.app"
+        : "http://localhost:3000");
 
   let url: URL;
 
