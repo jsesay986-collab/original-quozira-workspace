@@ -6,6 +6,7 @@ import { isChatMessagesEnabled } from "@/lib/phase5/availability";
 import { createChatSupabaseAdminClient } from "@/lib/phase5/chat";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { ChatMessageForm } from "./message-form";
+import { LiveRefresh } from "@/components/live-refresh";
 
 export const instant = false;
 
@@ -84,6 +85,7 @@ async function PortalMessagesContent() {
 
   return (
     <div className="space-y-8">
+      <LiveRefresh />
       <PageHeader
         eyebrow="Client Portal"
         title="Messages"

@@ -9,6 +9,7 @@ import {
 } from "@/lib/phase5/availability";
 import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
+import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutPortalUser } from "./actions";
 
@@ -136,6 +137,19 @@ async function ClientPortal({ children }: { children: ReactNode }) {
           href: "/portal/messages",
           label: "Website chat",
           icon: "briefcase",
+        },
+      ],
+    });
+  }
+
+  if (isPhase7Enabled()) {
+    navGroups.push({
+      label: "Billing",
+      items: [
+        {
+          href: "/portal/invoices",
+          label: "Invoices",
+          icon: "receipt",
         },
       ],
     });

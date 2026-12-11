@@ -38,6 +38,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
@@ -127,6 +128,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const storageKey = `quozira:${variant}:sidebar-collapsed`;
   const desktopCollapsed = useSyncExternalStore(
     (onStoreChange) => {
@@ -145,6 +147,56 @@ export function AppShell({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const refreshTimer = window.setInterval(() => {
+      router.refresh();
+    }, 30_000);
+    return () => window.clearInterval(refreshTimer);
+  }, [router]);
+
+  useEffect(() => {
+    const inactivityMinutes = 15;
+    let inactivityTimer = window.setTimeout(() => {
+      const signOutForm = document.querySelector<HTMLFormElement>(
+        "form[data-workspace-sign-out]"
+      );
+      signOutForm?.requestSubmit();
+    }, inactivityMinutes * 60_000);
+
+    const resetInactivityTimer = () => {
+      window.clearTimeout(inactivityTimer);
+      inactivityTimer = window.setTimeout(() => {
+        const signOutForm = document.querySelector<HTMLFormElement>(
+          "form[data-workspace-sign-out]"
+        );
+        signOutForm?.requestSubmit();
+      }, inactivityMinutes * 60_000);
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = [
+      "pointerdown",
+      "keydown",
+      "touchstart",
+      "scroll",
+    ];
+    for (const eventName of activityEvents) {
+      window.addEventListener(eventName, resetInactivityTimer, { passive: true });
+    }
+    return () => {
+      window.clearTimeout(inactivityTimer);
+      for (const eventName of activityEvents) {
+        window.removeEventListener(eventName, resetInactivityTimer);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const baseTitle = document.title.replace(/^\(\d+\)\s*/, "");
+    document.title = unreadNotifications > 0
+      ? `(${unreadNotifications}) ${baseTitle}`
+      : baseTitle;
+  }, [unreadNotifications]);
 
   const closeMobileDrawer = useCallback(() => {
     setMobileOpen(false);
@@ -282,7 +334,7 @@ export function AppShell({
 
       <div className="border-t border-slate-200/80 p-3">
         {(!desktopCollapsed || mobile) ? (
-          <form action={signOutAction}>
+          <form action={signOutAction} data-workspace-sign-out>
             <div className="rounded-xl bg-slate-50 p-3">
               <p className="truncate text-sm font-semibold text-slate-950">
                 {accountName}
@@ -300,7 +352,7 @@ export function AppShell({
             </div>
           </form>
         ) : (
-          <form action={signOutAction}>
+          <form action={signOutAction} data-workspace-sign-out>
             <button
               aria-label={`Sign out ${accountName}`}
               className="grid size-11 w-full place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"

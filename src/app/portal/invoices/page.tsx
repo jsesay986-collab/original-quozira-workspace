@@ -1,0 +1,134 @@
+import { Suspense } from "react";
+import { io } from "next/cache";
+import { notFound } from "next/navigation";
+import { requireClientProfile } from "@/lib/auth/guards";
+import { isPhase7Enabled } from "@/lib/phase7/availability";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
+import { InvoiceClaimForm } from "./payment-claim-form";
+
+export const instant = false;
+
+export default function PortalInvoicesPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-zinc-600">Loading invoices...</p>}>
+      <PortalInvoicesContent />
+    </Suspense>
+  );
+}
+
+async function PortalInvoicesContent() {
+  await io();
+  if (!isPhase7Enabled()) notFound();
+  const profile = await requireClientProfile();
+  const supabase = await createSupabaseServerClient();
+  const { data: membership, error: membershipError } = await supabase
+    .from("client_users")
+    .select("client_id")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+  if (membershipError) throw membershipError;
+  if (!membership) notFound();
+
+  const [invoiceResult, claimResult] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select("id, invoice_number, status, issue_date, due_date, currency, total, amount_paid, balance_due")
+      .eq("client_id", membership.client_id)
+      .order("issue_date", { ascending: false }),
+    supabase
+      .from("invoice_payment_claims")
+      .select("id, invoice_id, amount, currency, transaction_reference, status, review_note, created_at")
+      .eq("client_id", membership.client_id)
+      .order("created_at", { ascending: false }),
+  ]);
+  if (invoiceResult.error) throw invoiceResult.error;
+  if (claimResult.error) throw claimResult.error;
+
+  const claimsByInvoice = new Map<string, typeof claimResult.data>();
+  for (const claim of claimResult.data ?? []) {
+    const claims = claimsByInvoice.get(claim.invoice_id) ?? [];
+    claims.push(claim);
+    claimsByInvoice.set(claim.invoice_id, claims);
+  }
+
+  return (
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="Billing"
+        title="Invoices"
+        description="View unpaid invoices and submit a payment reference for Finance approval."
+      />
+      {(invoiceResult.data ?? []).length === 0 ? (
+        <EmptyState
+          title="No invoices"
+          description="Invoices issued to your company will appear here."
+        />
+      ) : (
+        <section className="space-y-4">
+          {invoiceResult.data.map((invoice) => {
+            const claims = claimsByInvoice.get(invoice.id) ?? [];
+            const canClaim = invoice.status !== "paid" &&
+              invoice.status !== "void" &&
+              Number(invoice.balance_due) > 0;
+            return (
+              <Card className="space-y-5 p-5" key={invoice.id}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold">{invoice.invoice_number}</h2>
+                    <p className="mt-1 text-sm text-zinc-600">
+                      Issued {invoice.issue_date} · Due {invoice.due_date}
+                    </p>
+                  </div>
+                  <StatusBadge status={invoice.status} />
+                </div>
+                <dl className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-zinc-500">Total</dt>
+                    <dd className="mt-1 font-semibold">
+                      {invoice.currency} {Number(invoice.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-zinc-500">Paid</dt>
+                    <dd className="mt-1 font-semibold">
+                      {invoice.currency} {Number(invoice.amount_paid).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-zinc-500">Balance</dt>
+                    <dd className="mt-1 font-semibold">
+                      {invoice.currency} {Number(invoice.balance_due).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </dd>
+                  </div>
+                </dl>
+                {claims.length > 0 && (
+                  <div className="rounded-lg bg-zinc-50 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                      Payment claims
+                    </p>
+                    <ul className="mt-2 space-y-2">
+                      {claims.map((claim) => (
+                        <li className="text-sm text-zinc-700" key={claim.id}>
+                          {claim.currency} {Number(claim.amount).toFixed(2)} · {claim.transaction_reference} · <strong>{claim.status}</strong>
+                          {claim.review_note && ` — ${claim.review_note}`}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {canClaim && (
+                  <InvoiceClaimForm
+                    invoiceId={invoice.id}
+                    balanceDue={Number(invoice.balance_due)}
+                    currency={invoice.currency}
+                  />
+                )}
+              </Card>
+            );
+          })}
+        </section>
+      )}
+    </div>
+  );
+}

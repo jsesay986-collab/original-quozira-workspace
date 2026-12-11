@@ -177,3 +177,126 @@ export async function updateInvoiceStatus(
   revalidatePath("/finance/invoices");
   return { message: "Invoice status updated.", success: true };
 }
+
+export async function reviewInvoicePaymentClaim(
+  _previousState: InvoiceActionState,
+  formData: FormData
+): Promise<InvoiceActionState> {
+  if (!isPhase7Enabled()) {
+    return { message: "Phase 7 invoices are not enabled." };
+  }
+  const { profile, supabase } = await requireFinanceAccess("full");
+  const claimId = z.uuid().safeParse(formData.get("claimId"));
+  const decision = z.enum(["approved", "rejected"]).safeParse(
+    formData.get("decision")
+  );
+  const reviewNote = z.string().trim().max(5000).nullish().parse(
+    formData.get("reviewNote") || null
+  );
+  if (!claimId.success || !decision.success) {
+    return { message: "Choose a valid payment claim and decision." };
+  }
+
+  const { data: claim, error: claimError } = await supabase
+    .from("invoice_payment_claims")
+    .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, status")
+    .eq("id", claimId.data)
+    .maybeSingle();
+  if (claimError) throw claimError;
+  if (!claim) return { message: "The payment claim could not be found." };
+  if (claim.status !== "pending") {
+    return { message: "This payment claim has already been reviewed." };
+  }
+
+  if (decision.data === "rejected") {
+    const { error } = await supabase
+      .from("invoice_payment_claims")
+      .update({
+        status: "rejected",
+        reviewed_by: profile.id,
+        reviewed_at: new Date().toISOString(),
+        review_note: reviewNote,
+      })
+      .eq("id", claim.id)
+      .eq("status", "pending");
+    if (error) throw error;
+  } else {
+    const { data: invoice, error: invoiceError } = await supabase
+      .from("invoices")
+      .select("id, invoice_number, amount_paid, balance_due, total, status")
+      .eq("id", claim.invoice_id)
+      .maybeSingle();
+    if (invoiceError) throw invoiceError;
+    if (!invoice) return { message: "The linked invoice could not be found." };
+
+    const amountPaid = Number(invoice.amount_paid) + Number(claim.amount);
+    const balanceDue = Math.max(0, Number(invoice.total) - amountPaid);
+    const status = balanceDue === 0 ? "paid" : "partial";
+
+    const { error: paymentError } = await supabase
+      .from("payments_received")
+      .insert({
+        received_on: new Date().toISOString().slice(0, 10),
+        client_id: claim.client_id,
+        amount: Number(claim.amount),
+        currency: claim.currency,
+        method: claim.payment_method,
+        reference: claim.transaction_reference,
+        invoice_reference: invoice.invoice_number,
+        note: reviewNote,
+        status: "active",
+      });
+    if (paymentError) throw paymentError;
+
+    const { error: invoiceUpdateError } = await supabase
+      .from("invoices")
+      .update({
+        amount_paid: amountPaid,
+        balance_due: balanceDue,
+        status,
+        updated_by: profile.id,
+      })
+      .eq("id", invoice.id);
+    if (invoiceUpdateError) throw invoiceUpdateError;
+
+    const { error: claimUpdateError } = await supabase
+      .from("invoice_payment_claims")
+      .update({
+        status: "approved",
+        reviewed_by: profile.id,
+        reviewed_at: new Date().toISOString(),
+        review_note: reviewNote,
+      })
+      .eq("id", claim.id)
+      .eq("status", "pending");
+    if (claimUpdateError) throw claimUpdateError;
+  }
+
+  await recordAuditEvent(
+    supabase,
+    {
+      actor_id: profile.id,
+      action: `finance.invoice_payment_claim_${decision.data}`,
+      entity_type: "invoice_payment_claim",
+      entity_id: claim.id,
+      new_data: {
+        invoice_id: claim.invoice_id,
+        amount: claim.amount,
+        decision: decision.data,
+        review_note: reviewNote,
+      },
+    },
+    createSupabaseAdminClient()
+  );
+
+  revalidatePath("/finance/invoices");
+  revalidatePath("/finance/payments");
+  revalidatePath("/portal/invoices");
+  return {
+    message:
+      decision.data === "approved"
+        ? "Payment claim approved and invoice totals updated."
+        : "Payment claim rejected.",
+    success: true,
+  };
+}

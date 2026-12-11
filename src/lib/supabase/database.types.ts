@@ -1277,6 +1277,29 @@ export type Database = {
         Update: { description?: string; quantity?: number; unit_price?: number; line_total?: number; sort_order?: number };
         Relationships: [];
       };
+      invoice_payment_claims: {
+        Row: {
+          id: string; invoice_id: string; client_id: string; submitted_by: string;
+          amount: number; currency: string; payment_method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          transaction_reference: string; note: string | null; status: "pending" | "approved" | "rejected";
+          reviewed_by: string | null; reviewed_at: string | null; review_note: string | null;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; invoice_id: string; client_id: string; submitted_by: string;
+          amount: number; currency?: string; payment_method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          transaction_reference: string; note?: string | null; status?: "pending" | "approved" | "rejected";
+          reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string | null;
+          created_at?: string; updated_at?: string;
+        };
+        Update: {
+          amount?: number; currency?: string; payment_method?: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          transaction_reference?: string; note?: string | null; status?: "pending" | "approved" | "rejected";
+          reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       finance_document_sequences: {
         Row: { document_type: "quotation" | "invoice"; prefix: string; current_number: number };
         Insert: { document_type: "quotation" | "invoice"; prefix: string; current_number?: number };

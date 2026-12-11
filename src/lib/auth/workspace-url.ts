@@ -2,17 +2,20 @@ import "server-only";
 
 export function getWorkspaceUrl() {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-
-  if (!configuredUrl) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SITE_URL. Configure the Workspace URL in .env.local."
-    );
-  }
+  const vercelProductionUrl =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_URL?.trim();
+  const resolvedUrl = configuredUrl ||
+    (vercelProductionUrl
+      ? vercelProductionUrl.startsWith("http")
+        ? vercelProductionUrl
+        : `https://${vercelProductionUrl}`
+      : "http://localhost:3000");
 
   let url: URL;
 
   try {
-    url = new URL(configuredUrl);
+    url = new URL(resolvedUrl);
   } catch {
     throw new Error(
       "NEXT_PUBLIC_SITE_URL must be an absolute HTTP or HTTPS URL."

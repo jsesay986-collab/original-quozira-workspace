@@ -7,6 +7,7 @@ import { userHasFinanceAccess } from "@/lib/finance/access";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { InvoiceCreateForm } from "./invoice-create-form";
+import { PaymentClaimReviewForm } from "./payment-claim-review-form";
 
 export const instant = false;
 
@@ -24,7 +25,7 @@ async function InvoicesContent() {
   const { supabase, profile } = await requireFinanceAccess("view");
   const canCreate = await userHasFinanceAccess(profile, "full");
 
-  const [invoiceResult, clientResult, quotationResult] = await Promise.all([
+  const [invoiceResult, clientResult, quotationResult, claimResult] = await Promise.all([
     supabase
       .from("invoices")
       .select("id, invoice_number, client_id, status, issue_date, due_date, total, amount_paid, balance_due")
@@ -36,6 +37,11 @@ async function InvoicesContent() {
       .select("id, quotation_number")
       .in("status", ["draft", "accepted", "sent"])
       .order("issue_date", { ascending: false })
+      .limit(100),
+    supabase
+      .from("invoice_payment_claims")
+      .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, note, status, created_at")
+      .order("created_at", { ascending: false })
       .limit(100),
   ]);
   if (invoiceResult.error) {
@@ -53,6 +59,7 @@ async function InvoicesContent() {
   }
   if (clientResult.error) throw clientResult.error;
   if (quotationResult.error) throw quotationResult.error;
+  if (claimResult.error) throw claimResult.error;
 
   void profile;
 
@@ -74,6 +81,30 @@ async function InvoicesContent() {
             number: quotation.quotation_number,
           }))}
         />
+      )}
+      {(claimResult.data ?? []).some((claim) => claim.status === "pending") && (
+        <Card className="space-y-4 p-5">
+          <h2 className="text-lg font-semibold">Pending payment claims</h2>
+          {(claimResult.data ?? [])
+            .filter((claim) => claim.status === "pending")
+            .map((claim) => {
+              const invoice = invoiceResult.data.find((item) => item.id === claim.invoice_id);
+              const client = clientResult.data.find((item) => item.id === claim.client_id);
+              return (
+                <PaymentClaimReviewForm
+                  amount={Number(claim.amount)}
+                  claimId={claim.id}
+                  clientName={client?.company_name ?? "Client unavailable"}
+                  currency={claim.currency}
+                  invoiceNumber={invoice?.invoice_number ?? "Invoice unavailable"}
+                  key={claim.id}
+                  note={claim.note}
+                  paymentMethod={claim.payment_method}
+                  transactionReference={claim.transaction_reference}
+                />
+              );
+            })}
+        </Card>
       )}
       {invoiceResult.data.length === 0 ? (
         <EmptyState

@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { isChatMessagesEnabled } from "@/lib/phase5/availability";
 import { createChatSupabaseAdminClient } from "@/lib/phase5/chat";
 import { StaffChatReplyForm } from "./reply-form";
+import { LiveRefresh } from "@/components/live-refresh";
 
 export const instant = false;
 
@@ -79,6 +80,7 @@ async function AdminChatContent() {
 
   return (
     <div className="space-y-7">
+      <LiveRefresh />
       <PageHeader
         eyebrow="Support"
         title="Website chat"
