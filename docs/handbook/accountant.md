@@ -14,6 +14,15 @@
 4. Add a clear note and save.
 5. Check the payment in the dashboard or export before finalising the month's records.
 
+## Review invoice payment claims
+
+1. Open **Finance > Invoices** and inspect the client's claimed amount, method, transaction reference and note.
+2. Open the optional proof file when one is attached, and verify receipt through the appropriate payment channel.
+3. Approve a verified claim to record the payment and update the invoice's paid amount and balance. Reject an incorrect claim with a clear review note so the client can correct it.
+4. Download the invoice statement CSV for reconciliation.
+
+Only users with full Finance access can review claims or download the Finance statement. A claim is not a recorded payment until it is approved.
+
 ## Record an expense
 
 1. Open **Finance** and choose **Expenses**.

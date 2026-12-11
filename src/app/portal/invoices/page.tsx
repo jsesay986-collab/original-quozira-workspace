@@ -6,20 +6,30 @@ import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { InvoiceClaimForm } from "./payment-claim-form";
+import { areInvoicePaymentProofsEnabled } from "@/lib/finance/payment-proof-availability";
 
 export const instant = false;
 
-export default function PortalInvoicesPage() {
+export default function PortalInvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ claimMessage?: string; claimSuccess?: string }>;
+}) {
   return (
     <Suspense fallback={<p className="text-sm text-zinc-600">Loading invoices...</p>}>
-      <PortalInvoicesContent />
+      <PortalInvoicesContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function PortalInvoicesContent() {
+async function PortalInvoicesContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ claimMessage?: string; claimSuccess?: string }>;
+}) {
   await io();
   if (!isPhase7Enabled()) notFound();
+  const query = await searchParams;
   const profile = await requireClientProfile();
   const supabase = await createSupabaseServerClient();
   const { data: membership, error: membershipError } = await supabase
@@ -59,6 +69,18 @@ async function PortalInvoicesContent() {
       : null;
   if (invoiceItemsResult?.error) throw invoiceItemsResult.error;
 
+  const attachmentResult =
+    areInvoicePaymentProofsEnabled() && claimResult.data.length > 0
+      ? await supabase
+          .from("invoice_payment_claim_attachments")
+          .select("id, claim_id, original_filename, upload_status")
+          .in(
+            "claim_id",
+            claimResult.data.map((claim) => claim.id)
+          )
+      : null;
+  if (attachmentResult?.error) throw attachmentResult.error;
+
   const itemsByInvoice = new Map<
     string,
     NonNullable<typeof invoiceItemsResult>["data"]
@@ -75,6 +97,11 @@ async function PortalInvoicesContent() {
     claims.push(claim);
     claimsByInvoice.set(claim.invoice_id, claims);
   }
+  const attachmentByClaimId = new Map(
+    (attachmentResult?.data ?? [])
+      .filter((attachment) => attachment.upload_status === "ready")
+      .map((attachment) => [attachment.claim_id, attachment])
+  );
 
   return (
     <div className="space-y-7">
@@ -83,6 +110,27 @@ async function PortalInvoicesContent() {
         title="Invoices"
         description="View unpaid invoices and submit a payment reference for Finance approval."
       />
+      {query.claimMessage && (
+        <div aria-live="polite" role="status">
+          <Card
+            className={
+              query.claimSuccess === "true"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                : "border-amber-200 bg-amber-50 text-amber-950"
+            }
+          >
+            {query.claimMessage}
+          </Card>
+        </div>
+      )}
+      <div>
+        <a
+          className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 px-3 text-sm font-medium underline"
+          href="/api/portal/invoices/statement"
+        >
+          Download invoice statement (CSV)
+        </a>
+      </div>
       {(invoiceResult.data ?? []).length === 0 ? (
         <EmptyState
           title="No invoices"
@@ -169,6 +217,17 @@ async function PortalInvoicesContent() {
                         <li className="text-sm text-zinc-700" key={claim.id}>
                           {claim.currency} {Number(claim.amount).toFixed(2)} · {claim.transaction_reference} · <strong>{claim.status}</strong>
                           {claim.review_note && ` — ${claim.review_note}`}
+                          {attachmentByClaimId.has(claim.id) && (
+                            <>
+                              {" · "}
+                              <a
+                                className="underline"
+                                href={`/api/finance/payment-claim-attachments/${attachmentByClaimId.get(claim.id)?.id}`}
+                              >
+                                View payment proof
+                              </a>
+                            </>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -179,6 +238,7 @@ async function PortalInvoicesContent() {
                     invoiceId={invoice.id}
                     balanceDue={Number(invoice.balance_due)}
                     currency={invoice.currency}
+                    allowProofUpload={areInvoicePaymentProofsEnabled()}
                   />
                 )}
               </Card>

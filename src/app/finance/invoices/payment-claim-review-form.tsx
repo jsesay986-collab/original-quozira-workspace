@@ -15,6 +15,7 @@ export function PaymentClaimReviewForm({
   paymentMethod,
   transactionReference,
   note,
+  attachmentHref,
 }: {
   claimId: string;
   invoiceNumber: string;
@@ -24,6 +25,7 @@ export function PaymentClaimReviewForm({
   paymentMethod: string;
   transactionReference: string;
   note: string | null;
+  attachmentHref: string | null;
 }) {
   const [state, action, pending] = useActionState(reviewInvoicePaymentClaim, initialState);
   return (
@@ -35,6 +37,13 @@ export function PaymentClaimReviewForm({
           {currency} {amount.toFixed(2)} · {paymentMethod.replaceAll("_", " ")} · {transactionReference}
         </p>
         {note && <p className="mt-1 text-sm text-zinc-600">Note: {note}</p>}
+        {attachmentHref && (
+          <p className="mt-1 text-sm">
+            <a className="font-medium underline" href={attachmentHref}>
+              View payment proof
+            </a>
+          </p>
+        )}
         <label className="mt-3 block space-y-1 text-sm">
           <span>Review note</span>
           <input className="min-h-10 w-full rounded-lg border border-zinc-300 px-3" maxLength={5000} name="reviewNote" />

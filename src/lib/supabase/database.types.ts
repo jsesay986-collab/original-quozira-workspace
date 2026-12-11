@@ -1421,6 +1421,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      invoice_payment_claim_attachments: {
+        Row: {
+          id: string;
+          claim_id: string;
+          uploaded_by: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          upload_status: "ready" | "failed";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          claim_id: string;
+          uploaded_by: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          upload_status?: "ready" | "failed";
+          created_at?: string;
+        };
+        Update: {
+          upload_status?: "ready" | "failed";
+        };
+        Relationships: [];
+      };
       finance_document_sequences: {
         Row: { document_type: "quotation" | "invoice"; prefix: string; current_number: number };
         Insert: { document_type: "quotation" | "invoice"; prefix: string; current_number?: number };
@@ -1794,6 +1822,7 @@ export type Database = {
           billing_cycle: "monthly" | "one_time";
           hours_used: number;
           hours_remaining: number;
+          has_active_timer: boolean;
         }[];
       };
       start_staff_attendance: {

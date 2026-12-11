@@ -127,6 +127,60 @@ select
     from pg_catalog.pg_constraint
     where conname = 'notifications_type_check'
       and pg_get_constraintdef(oid) like '%invoice_issued%'
+  )
+union all
+select
+  'client usage counts active timers and refreshes remaining hours',
+  pg_get_functiondef(
+    'public.client_monthly_service_usage(date)'::regprocedure
+  ) like '%staff_work_timers%'
+  and pg_get_functiondef(
+    'public.client_monthly_service_usage(date)'::regprocedure
+  ) like '%statement_timestamp%'
+  and pg_get_function_result(
+    'public.client_monthly_service_usage(date)'::regprocedure
+  ) like '%has_active_timer boolean%'
+union all
+select
+  'payment proof metadata has row-level security',
+  coalesce((
+    select relation.relrowsecurity
+    from pg_catalog.pg_class as relation
+    join pg_catalog.pg_namespace as namespace
+      on namespace.oid = relation.relnamespace
+    where namespace.nspname = 'public'
+      and relation.relname = 'invoice_payment_claim_attachments'
+  ), false)
+union all
+select
+  'authenticated users cannot directly insert payment proof metadata',
+  not has_table_privilege(
+    'authenticated',
+    'public.invoice_payment_claim_attachments',
+    'INSERT'
+  )
+union all
+select
+  'payment proof bucket is private and enforces MIME and size limits',
+  exists (
+    select 1
+    from storage.buckets
+    where id = 'quozira-invoice-payment-proofs'
+      and public = false
+      and file_size_limit = 4194304
+      and allowed_mime_types @> array[
+        'application/pdf', 'image/jpeg', 'image/png'
+      ]::text[]
+  )
+union all
+select
+  'browser Storage access to payment proof objects is denied',
+  exists (
+    select 1
+    from pg_catalog.pg_policy
+    where polrelid = 'storage.objects'::regclass
+      and polname = 'invoice_payment_proofs_no_browser_access'
+      and polpermissive = false
   );
 
 rollback;

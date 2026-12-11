@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireFinanceAccess } from "@/lib/finance/access";
 import { userHasFinanceAccess } from "@/lib/finance/access";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
+import { areInvoicePaymentProofsEnabled } from "@/lib/finance/payment-proof-availability";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { InvoiceCreateForm } from "./invoice-create-form";
 import { PaymentClaimReviewForm } from "./payment-claim-review-form";
@@ -38,11 +39,13 @@ async function InvoicesContent() {
       .in("status", ["draft", "accepted", "sent"])
       .order("issue_date", { ascending: false })
       .limit(100),
-    supabase
-      .from("invoice_payment_claims")
-      .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, note, status, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100),
+    canCreate
+      ? supabase
+          .from("invoice_payment_claims")
+          .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, note, status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(100)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (invoiceResult.error) {
     return (
@@ -61,6 +64,28 @@ async function InvoicesContent() {
   if (quotationResult.error) throw quotationResult.error;
   if (claimResult.error) throw claimResult.error;
 
+  const pendingClaims = claimResult.data.filter(
+    (claim) => claim.status === "pending"
+  );
+  const attachmentsResult =
+    canCreate &&
+    areInvoicePaymentProofsEnabled() &&
+    pendingClaims.length > 0
+      ? await supabase
+          .from("invoice_payment_claim_attachments")
+          .select("id, claim_id, original_filename, upload_status")
+          .in(
+            "claim_id",
+            pendingClaims.map((claim) => claim.id)
+          )
+      : null;
+  if (attachmentsResult?.error) throw attachmentsResult.error;
+  const attachmentByClaimId = new Map(
+    (attachmentsResult?.data ?? [])
+      .filter((attachment) => attachment.upload_status === "ready")
+      .map((attachment) => [attachment.claim_id, attachment])
+  );
+
   void profile;
 
   return (
@@ -70,6 +95,14 @@ async function InvoicesContent() {
         title="Invoices"
         description="Draft and track invoices. No online payment processing is enabled."
       />
+      {canCreate && (
+        <a
+          className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 px-3 text-sm font-medium underline"
+          href="/api/finance/invoices/statement"
+        >
+          Download invoice statement (CSV)
+        </a>
+      )}
       {canCreate && (
         <InvoiceCreateForm
           clients={clientResult.data.map((client) => ({
@@ -82,12 +115,10 @@ async function InvoicesContent() {
           }))}
         />
       )}
-      {(claimResult.data ?? []).some((claim) => claim.status === "pending") && (
+      {pendingClaims.length > 0 && (
         <Card className="space-y-4 p-5">
           <h2 className="text-lg font-semibold">Pending payment claims</h2>
-          {(claimResult.data ?? [])
-            .filter((claim) => claim.status === "pending")
-            .map((claim) => {
+          {pendingClaims.map((claim) => {
               const invoice = invoiceResult.data.find((item) => item.id === claim.invoice_id);
               const client = clientResult.data.find((item) => item.id === claim.client_id);
               return (
@@ -101,9 +132,14 @@ async function InvoicesContent() {
                   note={claim.note}
                   paymentMethod={claim.payment_method}
                   transactionReference={claim.transaction_reference}
+                  attachmentHref={
+                    attachmentByClaimId.has(claim.id)
+                      ? `/api/finance/payment-claim-attachments/${attachmentByClaimId.get(claim.id)?.id}`
+                      : null
+                  }
                 />
               );
-            })}
+          })}
         </Card>
       )}
       {invoiceResult.data.length === 0 ? (

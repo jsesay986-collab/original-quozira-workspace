@@ -7,6 +7,7 @@ import { isPhase4Enabled } from "@/lib/phase4/availability";
 import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { LiveRefresh } from "@/components/live-refresh";
 
 export const instant = false;
 
@@ -51,6 +52,10 @@ async function PortalServicesContent({
 
   return (
     <div className="space-y-8">
+      {staffWorkTrackingEnabled &&
+        services.some((service) => service.has_active_timer) && (
+          <LiveRefresh intervalMs={60_000} />
+        )}
       <PageHeader
         eyebrow="Client Portal"
         title="My Services"

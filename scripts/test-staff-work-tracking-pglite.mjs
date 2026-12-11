@@ -20,6 +20,8 @@ const migrationPaths = [
   "supabase/migrations/20261210060000_finance_access_level_enforcement.sql",
   "supabase/migrations/20261211080000_invoice_client_visibility_and_claims.sql",
   "supabase/migrations/20261212090000_staff_attendance_service_packages.sql",
+  "supabase/migrations/20261212100000_live_client_service_usage.sql",
+  "supabase/migrations/20261212110000_invoice_claim_attachments.sql",
 ];
 const testPath = path.join(
   root,
@@ -91,14 +93,14 @@ try {
         typeof row.passed === "boolean",
     );
 
-  if (assertions.length !== 13 || assertions.some((row) => !row.passed)) {
+  if (assertions.length !== 18 || assertions.some((row) => !row.passed)) {
     throw new Error(
-      `Expected 13 passing staff work-tracking assertions; received ${assertions.length}.`,
+      `Expected 18 passing staff work-tracking assertions; received ${assertions.length}.`,
     );
   }
 
   console.table(assertions);
-  console.log(`Staff work-tracking assertions: ${assertions.length}/13 passed.`);
+  console.log(`Staff work-tracking assertions: ${assertions.length}/18 passed.`);
 } finally {
   await db.close();
 }
