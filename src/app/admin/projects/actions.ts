@@ -46,6 +46,7 @@ function getProjectErrors(
     "managerId",
     "startDate",
     "dueDate",
+    "clientVisible",
     "progressPercent",
   ];
 
@@ -91,6 +92,7 @@ function projectFormInput(formData: FormData) {
     managerId: projectFormValue.nullableUuid(formData.get("managerId")),
     startDate: projectFormValue.nullableDate(formData.get("startDate")),
     dueDate: projectFormValue.nullableDate(formData.get("dueDate")),
+    clientVisible: formData.get("clientVisible") === "on",
     progressPercent: formData.get("progressPercent"),
   };
 }
@@ -225,10 +227,11 @@ export async function createProject(
       manager_id: parsed.data.managerId,
       start_date: parsed.data.startDate,
       due_date: parsed.data.dueDate,
+      client_visible: parsed.data.clientVisible,
       progress_percent: parsed.data.progressPercent,
     })
     .select(
-      "id, client_id, name, description, status, manager_id, start_date, due_date, progress_percent"
+      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
     )
     .single();
 
@@ -281,7 +284,7 @@ export async function updateProject(
   const { data: existing, error: lookupError } = await supabase
     .from("projects")
     .select(
-      "id, client_id, name, description, status, manager_id, start_date, due_date, progress_percent"
+      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
     )
     .eq("id", parsed.data.projectId)
     .maybeSingle();
@@ -313,11 +316,12 @@ export async function updateProject(
       manager_id: parsed.data.managerId,
       start_date: parsed.data.startDate,
       due_date: parsed.data.dueDate,
+      client_visible: parsed.data.clientVisible,
       progress_percent: parsed.data.progressPercent,
     })
     .eq("id", existing.id)
     .select(
-      "id, client_id, name, description, status, manager_id, start_date, due_date, progress_percent"
+      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
     )
     .maybeSingle();
 
@@ -337,6 +341,7 @@ export async function updateProject(
         manager_id: existing.manager_id,
         start_date: existing.start_date,
         due_date: existing.due_date,
+        client_visible: existing.client_visible,
         progress_percent: existing.progress_percent,
       },
       new_data: {
@@ -345,6 +350,7 @@ export async function updateProject(
         manager_id: project.manager_id,
         start_date: project.start_date,
         due_date: project.due_date,
+        client_visible: project.client_visible,
         progress_percent: project.progress_percent,
       },
     },

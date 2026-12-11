@@ -2,6 +2,196 @@ begin;
 
 select set_config('staff_work_tracking.local_only_test', 'on', false);
 
+insert into auth.users (id, email, aud, role, email_confirmed_at)
+values (
+  '00000000-0000-0000-0000-000000000101',
+  'finance-test@example.invalid',
+  'authenticated',
+  'authenticated',
+  now()
+), (
+  '00000000-0000-0000-0000-000000000105',
+  'document-test@example.invalid',
+  'authenticated',
+  'authenticated',
+  now()
+);
+
+insert into public.profiles (id, email, full_name, role, status)
+values (
+  '00000000-0000-0000-0000-000000000101',
+  'finance-test@example.invalid',
+  'Finance Migration Test',
+  'super_admin',
+  'active'
+), (
+  '00000000-0000-0000-0000-000000000105',
+  'document-test@example.invalid',
+  'Document Migration Test',
+  'client',
+  'active'
+);
+
+insert into public.clients (id, company_name)
+values (
+  '00000000-0000-0000-0000-000000000102',
+  'Finance Migration Test Client'
+);
+
+insert into public.client_users (client_id, user_id)
+values (
+  '00000000-0000-0000-0000-000000000102',
+  '00000000-0000-0000-0000-000000000105'
+);
+
+insert into public.invoices (
+  id,
+  invoice_number,
+  client_id,
+  status,
+  issue_date,
+  due_date,
+  total,
+  balance_due,
+  created_by,
+  updated_by
+)
+values (
+  '00000000-0000-0000-0000-000000000103',
+  'LOCAL-CLAIM-TEST',
+  '00000000-0000-0000-0000-000000000102',
+  'sent',
+  current_date,
+  current_date + 14,
+  100,
+  100,
+  '00000000-0000-0000-0000-000000000101',
+  '00000000-0000-0000-0000-000000000101'
+);
+
+insert into public.invoice_payment_claims (
+  id,
+  invoice_id,
+  client_id,
+  submitted_by,
+  amount,
+  payment_method,
+  transaction_reference
+)
+values (
+  '00000000-0000-0000-0000-000000000104',
+  '00000000-0000-0000-0000-000000000103',
+  '00000000-0000-0000-0000-000000000102',
+  '00000000-0000-0000-0000-000000000101',
+  40,
+  'bank_transfer',
+  'LOCAL-TEST-REFERENCE'
+);
+
+select set_config(
+  'request.jwt.claim.sub',
+  '00000000-0000-0000-0000-000000000101',
+  false
+);
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
+select public.review_invoice_payment_claim(
+  '00000000-0000-0000-0000-000000000104',
+  'approved',
+  null
+);
+select public.review_invoice_payment_claim(
+  '00000000-0000-0000-0000-000000000104',
+  'approved',
+  null
+);
+
+insert into public.client_documents (
+  id,
+  client_id,
+  title,
+  category,
+  visibility,
+  uploaded_by
+)
+values (
+  '00000000-0000-0000-0000-000000000106',
+  '00000000-0000-0000-0000-000000000102',
+  'Local Notification Test',
+  'report',
+  'internal',
+  '00000000-0000-0000-0000-000000000101'
+);
+
+insert into public.client_document_versions (
+  document_id,
+  version_number,
+  storage_path,
+  original_filename,
+  content_type,
+  size_bytes,
+  uploaded_by
+)
+values (
+  '00000000-0000-0000-0000-000000000106',
+  1,
+  'local-notification-test/version-1.pdf',
+  'version-1.pdf',
+  'application/pdf',
+  100,
+  '00000000-0000-0000-0000-000000000101'
+);
+
+update public.client_documents
+   set visibility = 'client_visible'
+ where id = '00000000-0000-0000-0000-000000000106';
+
+insert into public.client_document_versions (
+  document_id,
+  version_number,
+  storage_path,
+  original_filename,
+  content_type,
+  size_bytes,
+  uploaded_by
+)
+values (
+  '00000000-0000-0000-0000-000000000106',
+  2,
+  'local-notification-test/version-2.pdf',
+  'version-2.pdf',
+  'application/pdf',
+  100,
+  '00000000-0000-0000-0000-000000000101'
+);
+
+insert into public.notification_preferences (
+  recipient_id,
+  document_updates
+)
+values (
+  '00000000-0000-0000-0000-000000000105',
+  false
+);
+
+insert into public.client_document_versions (
+  document_id,
+  version_number,
+  storage_path,
+  original_filename,
+  content_type,
+  size_bytes,
+  uploaded_by
+)
+values (
+  '00000000-0000-0000-0000-000000000106',
+  3,
+  'local-notification-test/version-3.pdf',
+  'version-3.pdf',
+  'application/pdf',
+  100,
+  '00000000-0000-0000-0000-000000000101'
+);
+
 select
   'attendance table has row-level security' as test_name,
   coalesce((
@@ -181,6 +371,157 @@ select
     where polrelid = 'storage.objects'::regclass
       and polname = 'invoice_payment_proofs_no_browser_access'
       and polpermissive = false
+  )
+union all
+select
+  'claim approval updates the invoice and creates exactly one payment',
+  exists (
+    select 1
+    from public.invoices
+    where id = '00000000-0000-0000-0000-000000000103'
+      and status = 'partial'
+      and amount_paid = 40
+      and balance_due = 60
+  )
+  and (
+    select count(*)
+    from public.payments_received
+    where invoice_reference = 'LOCAL-CLAIM-TEST'
+  ) = 1
+  and exists (
+    select 1
+    from public.invoice_payment_claims
+    where id = '00000000-0000-0000-0000-000000000104'
+      and status = 'approved'
+  )
+  and (
+    select count(*)
+    from public.audit_logs
+    where entity_id = '00000000-0000-0000-0000-000000000104'
+      and action = 'finance.invoice_payment_claim_approved'
+  ) = 1
+union all
+select
+  'visible document and new version notify active clients; disabled preference suppresses later notices',
+  (
+    select count(*)
+    from public.notifications
+    where recipient_id = '00000000-0000-0000-0000-000000000105'
+      and entity_type = 'client_document'
+      and entity_id = '00000000-0000-0000-0000-000000000106'
+      and type = 'document_available'
+  ) = 2
+union all
+select
+  'auth rate-limit RPC is service-role only',
+  has_function_privilege(
+    'service_role',
+    'public.consume_auth_action_rate_limit(text,text,integer,integer)',
+    'EXECUTE'
+  )
+  and not has_function_privilege(
+    'authenticated',
+    'public.consume_auth_action_rate_limit(text,text,integer,integer)',
+    'EXECUTE'
+  )
+union all
+select
+  'auth rate limit blocks attempts after the configured threshold',
+  coalesce((
+    with first_try as materialized (
+      select public.consume_auth_action_rate_limit(
+        'login', repeat('e', 64), 2, 60
+      ) as allowed
+    ),
+    second_try as materialized (
+      select public.consume_auth_action_rate_limit(
+        'login', repeat('e', 64), 2, 60
+      ) as allowed
+      from first_try
+      where first_try.allowed
+    ),
+    third_try as materialized (
+      select public.consume_auth_action_rate_limit(
+        'login', repeat('e', 64), 2, 60
+      ) as allowed
+      from second_try
+      where second_try.allowed
+    )
+    select
+      (select allowed from first_try)
+      and (select allowed from second_try)
+      and not coalesce((select allowed from third_try), false)
+  ), false)
+union all
+select
+  'claim review RPC is authenticated-only',
+  has_function_privilege(
+    'authenticated',
+    'public.review_invoice_payment_claim(uuid,text,text)',
+    'EXECUTE'
+  )
+  and not has_function_privilege(
+    'service_role',
+    'public.review_invoice_payment_claim(uuid,text,text)',
+    'EXECUTE'
+  )
+union all
+select
+  'attendance RPCs require AAL2',
+  position('aal2' in lower(pg_get_functiondef(
+    'public.start_staff_attendance()'::regprocedure
+  ))) > 0
+  and position('aal2' in lower(pg_get_functiondef(
+    'public.end_staff_attendance(uuid)'::regprocedure
+  ))) > 0
+union all
+select
+  'document notifications support client preference and visibility trigger',
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'notification_preferences'
+      and column_name = 'document_updates'
+  )
+  and exists (
+    select 1
+    from pg_catalog.pg_constraint
+    where conname = 'notifications_type_check'
+      and pg_get_constraintdef(oid) like '%document_available%'
+  )
+  and exists (
+    select 1
+    from pg_catalog.pg_trigger
+    where tgname = 'client_document_versions_notify_client'
+      and not tgisinternal
+  )
+union all
+select
+  'client-visible projects default to hidden',
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'projects'
+      and column_name = 'client_visible'
+      and column_default = 'false'
+      and is_nullable = 'NO'
+  )
+union all
+select
+  'audit payload redaction removes sensitive nested fields',
+  public.redact_audit_payload(
+    '{"email":"private@example.invalid","nested":[{"phone":"private","safe":"kept"}]}'::jsonb
+  ) = '{"nested":[{"safe":"kept"}]}'::jsonb
+union all
+select
+  'staff contact visibility is constrained off',
+  exists (
+    select 1
+    from pg_catalog.pg_constraint
+    where conname = 'profiles_staff_contact_private'
+      and conrelid = 'public.profiles'::regclass
   );
 
 rollback;

@@ -51,7 +51,7 @@ async function ProjectContent({
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .select(
-      "id, client_id, name, description, status, manager_id, start_date, due_date, progress_percent"
+      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
     )
     .eq("id", projectId)
     .maybeSingle();
@@ -166,6 +166,7 @@ async function ProjectContent({
                 managerId: project.manager_id,
                 startDate: project.start_date,
                 dueDate: project.due_date,
+                clientVisible: project.client_visible,
                 progressPercent: project.progress_percent,
               }}
               staff={staff}

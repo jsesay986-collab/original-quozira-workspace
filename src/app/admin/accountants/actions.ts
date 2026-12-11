@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { requireRole } from "@/lib/auth/guards";
+import { hashSensitiveIdentifier } from "@/lib/auth/rate-limit";
 import { getWorkspaceUrl } from "@/lib/auth/workspace-url";
 import { escapeLikePattern } from "@/lib/clients/data";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -37,12 +38,13 @@ async function isRateLimited(
   email: string
 ) {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const emailHash = hashSensitiveIdentifier("invitation-email", email);
   const [emailRequests, actorRequests] = await Promise.all([
     adminClient
       .from("audit_logs")
       .select("id", { count: "exact", head: true })
       .in("action", invitationRequestActions)
-      .contains("new_data", { email })
+      .contains("new_data", { email_hash: emailHash })
       .gte("created_at", since),
     adminClient
       .from("audit_logs")
@@ -128,10 +130,9 @@ async function recordAccountantEvent(
       entity_type: "accountant_invitation",
       entity_id: event.userId,
       new_data: {
-        email: event.email,
+        email_hash: hashSensitiveIdentifier("invitation-email", event.email),
         role: "accountant",
         ...(event.stage ? { stage: event.stage } : {}),
-        ...(event.reason ? { reason: event.reason } : {}),
       },
     },
     adminClient
@@ -175,15 +176,14 @@ async function sendAccountantLink(
 
 async function hasPendingProvisionRequest(
   adminClient: ReturnType<typeof createSupabaseAdminClient>,
-  userId: string,
-  email: string
+  userId: string
 ) {
   const { data, error } = await adminClient
     .from("audit_logs")
     .select("id")
     .eq("action", "finance.accountant_profile_provision_requested")
     .eq("entity_id", userId)
-    .contains("new_data", { email, role: "accountant" })
+    .contains("new_data", { role: "accountant" })
     .limit(1)
     .maybeSingle();
 
@@ -208,7 +208,10 @@ async function recordProvisionRequest(
       action: "finance.accountant_profile_provision_requested",
       entity_type: "profile",
       entity_id: userId,
-      new_data: { email, role: "accountant" },
+      new_data: {
+        email_hash: hashSensitiveIdentifier("invitation-email", email),
+        role: "accountant",
+      },
     },
     adminClient
   );
@@ -393,8 +396,7 @@ export async function provisionAccountant(
       existingProfile.status === "invited" &&
       (await hasPendingProvisionRequest(
         adminClient,
-        existingProfile.id,
-        email
+        existingProfile.id
       ));
 
     if (!isRetryablePartialProvision) {

@@ -12,6 +12,7 @@ import {
   isPhase5Enabled,
 } from "@/lib/phase5/availability";
 import {
+  isTicketOverdue,
   ticketCategoryLabels,
   ticketPriorityLabels,
   ticketStatusLabels,
@@ -41,7 +42,7 @@ export default async function AdminTicketDetailPage({
   const { data: ticket, error: ticketError } = await supabase
     .from("tickets")
     .select(
-      "id, client_id, created_by, subject, description, category, priority, status, assigned_to, created_at"
+      "id, client_id, created_by, subject, description, category, priority, status, assigned_to, created_at, due_at"
     )
     .eq("id", parsedId.data)
     .maybeSingle();
@@ -145,6 +146,9 @@ export default async function AdminTicketDetailPage({
       <Card className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={ticketStatusLabels[ticket.status]} />
+          {isTicketOverdue(ticket.due_at, ticket.status) && (
+            <StatusBadge status="SLA overdue" />
+          )}
           <span className="text-sm text-zinc-600">
             {ticketCategoryLabels[ticket.category]} ·{" "}
             {ticketPriorityLabels[ticket.priority]}
@@ -240,6 +244,7 @@ export default async function AdminTicketDetailPage({
               assignmentOptions={assignmentOptions}
               priority={ticket.priority}
               status={ticket.status}
+              dueAt={ticket.due_at}
               ticketId={ticket.id}
             />
           ) : null}

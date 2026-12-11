@@ -1,20 +1,16 @@
-import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
 
   if (!code) {
-    redirect("/auth/link-error");
+    return NextResponse.redirect(new URL("/auth/link-error", request.url));
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-  if (error) {
-    redirect("/auth/link-error");
-  }
-
-  redirect("/reset-password");
+  const confirmUrl = new URL("/auth/recovery/confirm", request.url);
+  confirmUrl.searchParams.set("code", code);
+  return NextResponse.redirect(confirmUrl, {
+    headers: { "cache-control": "no-store", "referrer-policy": "no-referrer" },
+  });
 }

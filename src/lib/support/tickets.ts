@@ -51,6 +51,17 @@ export const ticketStatusLabels: Record<TicketStatus, string> = {
   closed: "Closed",
 };
 
+export function isTicketOverdue(
+  dueAt: string | null,
+  status: TicketStatus
+): boolean {
+  return (
+    dueAt !== null &&
+    !["resolved", "closed"].includes(status) &&
+    new Date(dueAt).getTime() < Date.now()
+  );
+}
+
 export const createTicketSchema = z.object({
   subject: z
     .string()
@@ -78,6 +89,7 @@ export const updateTicketSchema = z.object({
   ticketId: z.uuid(),
   status: z.enum(ticketStatuses),
   priority: z.enum(ticketPriorities),
+  dueAt: z.iso.date().nullable(),
   assignedTo: z.uuid().nullable().optional(),
 });
 
@@ -89,4 +101,5 @@ export type TicketFormField =
   | "ticketId"
   | "status"
   | "priority"
+  | "dueAt"
   | "assignedTo";

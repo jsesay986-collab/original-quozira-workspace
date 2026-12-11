@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { InvoiceStatus } from "@/lib/supabase/database.types";
 
 export const documentLineSchema = z.object({
   description: z
@@ -12,6 +13,22 @@ export const documentLineSchema = z.object({
 
 export function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function getInvoiceDisplayStatus(
+  status: InvoiceStatus,
+  dueDate: string,
+  balanceDue: number,
+  now: Date = new Date()
+): InvoiceStatus | "overdue" {
+  if (
+    (status === "sent" || status === "partial") &&
+    balanceDue > 0 &&
+    dueDate < now.toISOString().slice(0, 10)
+  ) {
+    return "overdue";
+  }
+  return status;
 }
 
 export function calculateDocumentTotals(

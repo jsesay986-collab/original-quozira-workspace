@@ -79,7 +79,7 @@ async function QuotationsContent() {
               {quotationResult.data.map((quotation) => (
                 <tr className="border-b border-zinc-100 last:border-0" key={quotation.id}>
                   <td className="px-4 py-3 font-medium">
-                    <Link className="underline" href={`/finance/documents/quotation/${quotation.id}/print`}>
+                    <Link className="underline" href={`/finance/documents/quotation/${quotation.id}/print?format=pdf`}>
                       {quotation.quotation_number}
                     </Link>
                   </td>

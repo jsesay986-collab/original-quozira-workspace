@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { requireAdminProfile, requireRole } from "@/lib/auth/guards";
+import { hashSensitiveIdentifier } from "@/lib/auth/rate-limit";
 import {
   escapeLikePattern,
   getClientCompanyById,
@@ -116,12 +117,13 @@ async function countRecentInviteRequests(
   email: string
 ) {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const emailHash = hashSensitiveIdentifier("invitation-email", email);
   const [emailRequests, actorRequests] = await Promise.all([
     adminClient
       .from("audit_logs")
       .select("id", { count: "exact", head: true })
       .in("action", invitationRequestActions)
-      .contains("new_data", { email })
+      .contains("new_data", { email_hash: emailHash })
       .gte("created_at", since),
     adminClient
       .from("audit_logs")
@@ -374,9 +376,8 @@ export async function inviteClientUser(
       entity_type: "client_user",
       new_data: {
         client_id: clientId,
-        email,
+        email_hash: hashSensitiveIdentifier("invitation-email", email),
         role: "client",
-        full_name: fullName,
       },
     },
     adminClient

@@ -31,6 +31,7 @@ async function PortalProjectsContent() {
   const { data: projects, error: projectError } = await supabase
     .from("projects")
     .select("id, name, description, status, start_date, due_date, progress_percent")
+    .eq("client_visible", true)
     .order("updated_at", { ascending: false });
 
   if (projectError) throw projectError;
@@ -64,7 +65,7 @@ async function PortalProjectsContent() {
       <PageHeader
         eyebrow="Client Portal"
         title="My Projects"
-        description="Project information is limited to your company. Only tasks your team has explicitly marked client-visible appear here."
+        description="Only projects and tasks explicitly marked client-visible appear here."
       />
 
       {projects.length === 0 ? (

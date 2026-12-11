@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { getWorkspaceUrl } from "@/lib/auth/workspace-url";
+import { consumeAuthRateLimit } from "@/lib/auth/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const emailSchema = z.object({
@@ -25,6 +26,20 @@ export async function requestPasswordReset(
   if (!parsed.success) {
     return {
       errors: { email: parsed.error.issues[0]?.message ?? "Enter a valid email address." },
+    };
+  }
+
+  const allowed = await consumeAuthRateLimit(
+    "password_reset",
+    parsed.data.email,
+    3,
+    60 * 60
+  );
+  if (!allowed) {
+    return {
+      message:
+        "If an account matches that email address, a password reset link will be sent.",
+      success: true,
     };
   }
 

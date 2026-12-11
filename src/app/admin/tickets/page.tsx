@@ -48,7 +48,7 @@ async function AdminTicketsContent() {
       supabase
         .from("tickets")
         .select(
-          "id, client_id, created_by, subject, description, category, priority, status, assigned_to, created_at"
+          "id, client_id, created_by, subject, description, category, priority, status, assigned_to, due_at, created_at"
         )
         .order("created_at", { ascending: false }),
       supabase.from("clients").select("id, company_name"),
@@ -332,6 +332,7 @@ async function AdminTicketsContent() {
                           ? staffOptionsByClient.get(ticket.client_id) ?? []
                           : undefined
                       }
+                      dueAt={ticket.due_at}
                       priority={ticket.priority}
                       status={ticket.status}
                       ticketId={ticket.id}

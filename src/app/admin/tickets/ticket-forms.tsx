@@ -21,12 +21,14 @@ export function TicketTriageForm({
   assignmentOptions,
   priority,
   status,
+  dueAt,
   ticketId,
 }: {
   assignedTo: string | null;
   assignmentOptions?: { id: string; label: string }[];
   priority: (typeof ticketPriorities)[number];
   status: (typeof ticketStatuses)[number];
+  dueAt: string | null;
   ticketId: string;
 }) {
   const [state, action, pending] = useActionState(updateTicket, initialState);
@@ -37,8 +39,8 @@ export function TicketTriageForm({
       aria-busy={pending}
       className={`grid gap-3 sm:items-end ${
         assignmentOptions
-          ? "sm:grid-cols-[1fr_1fr_1fr_auto]"
-          : "sm:grid-cols-[1fr_1fr_auto]"
+          ? "sm:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+          : "sm:grid-cols-[1fr_1fr_1fr_auto]"
       }`}
     >
       <input name="ticketId" type="hidden" value={ticketId} />
@@ -125,6 +127,21 @@ export function TicketTriageForm({
           ))}
         </select>
       </div>
+      <div className="space-y-1">
+        <label
+          className="block text-sm font-medium"
+          htmlFor={`ticket-due-${ticketId}`}
+        >
+          SLA due date (UTC)
+        </label>
+        <input
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+          defaultValue={dueAt?.slice(0, 10) ?? ""}
+          id={`ticket-due-${ticketId}`}
+          name="dueAt"
+          type="date"
+        />
+      </div>
       <button
         className="min-h-11 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-60"
         disabled={pending}
@@ -132,7 +149,7 @@ export function TicketTriageForm({
       >
         {pending ? "Saving..." : "Save ticket"}
       </button>
-      <div className="sm:col-span-3">
+      <div className="sm:col-span-full">
         <FormFeedback message={state.message} success={state.success} />
       </div>
     </form>

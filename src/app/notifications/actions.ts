@@ -12,6 +12,7 @@ import {
 } from "@/lib/phase6/email";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
+import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { recordAuditEvent } from "@/lib/auth/audit";
 
 export type NotificationActionState = {
@@ -26,6 +27,7 @@ const preferencesSchema = z.object({
   workRequestUpdates: z.enum(["on", "off"]),
   chatMessages: z.enum(["on", "off"]),
   billingUpdates: z.enum(["on", "off"]),
+  documentUpdates: z.enum(["on", "off"]),
 });
 
 export async function markNotificationRead(
@@ -90,7 +92,15 @@ export async function saveNotificationPreferences(
     workRequestUpdates:
       formData.get("workRequestUpdates") === "on" ? "on" : "off",
     chatMessages: formData.get("chatMessages") === "on" ? "on" : "off",
-    billingUpdates: formData.get("billingUpdates") === "on" ? "on" : "off",
+    billingUpdates:
+      isStaffWorkTrackingEnabled() &&
+      formData.get("billingUpdates") === "on"
+        ? "on"
+        : "off",
+    documentUpdates:
+      isPhase8Enabled() && formData.get("documentUpdates") === "on"
+        ? "on"
+        : "off",
   });
 
   if (!parsed.success) {
@@ -107,6 +117,9 @@ export async function saveNotificationPreferences(
     chat_messages: parsed.data.chatMessages === "on",
     ...(isStaffWorkTrackingEnabled()
       ? { billing_updates: parsed.data.billingUpdates === "on" }
+      : {}),
+    ...(isPhase8Enabled()
+      ? { document_updates: parsed.data.documentUpdates === "on" }
       : {}),
   };
   const { error } = await supabase

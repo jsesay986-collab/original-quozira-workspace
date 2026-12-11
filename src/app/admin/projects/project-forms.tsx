@@ -44,6 +44,7 @@ type ProjectRecord = {
   managerId: string | null;
   startDate: string | null;
   dueDate: string | null;
+  clientVisible: boolean;
   progressPercent: number;
 };
 type TaskRecord = {
@@ -188,6 +189,16 @@ export function ProjectForm({
         name="description"
         defaultValue={project?.description ?? ""}
       />
+
+      <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-700">
+        <input
+          className="size-4"
+          defaultChecked={project?.clientVisible ?? false}
+          name="clientVisible"
+          type="checkbox"
+        />
+        Show this project in the client portal
+      </label>
 
       <FormFeedback message={state.message} success={state.success} />
       <button

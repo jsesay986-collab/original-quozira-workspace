@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireActiveProfile } from "@/lib/auth/guards";
+import { recordAuditEvent } from "@/lib/auth/audit";
 import { areProfileFeaturesEnabled } from "@/lib/profiles/availability";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -27,7 +28,7 @@ export async function GET(
     );
   }
 
-  await requireActiveProfile();
+  const actor = await requireActiveProfile();
   const supabase = await createSupabaseServerClient();
   const { data: canView, error: authorizationError } = await supabase.rpc(
     "can_view_profile_avatar",
@@ -60,6 +61,17 @@ export async function GET(
       { status: 404, headers: { "cache-control": "no-store" } }
     );
   }
+
+  await recordAuditEvent(
+    supabase,
+    {
+      actor_id: actor.id,
+      action: "profile.photo_downloaded",
+      entity_type: "profile",
+      entity_id: profileId,
+    },
+    adminClient
+  );
 
   const { data: signedUrl, error: signingError } = await adminClient.storage
     .from(bucketName)

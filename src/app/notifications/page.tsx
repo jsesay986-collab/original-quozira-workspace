@@ -8,6 +8,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { NotificationPreferencesForm, TestEmailForm } from "./preference-forms";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
+import { isPhase8Enabled } from "@/lib/phase8/availability";
 
 export const instant = false;
 
@@ -26,6 +27,7 @@ async function NotificationsContent() {
   if (!isPhase6Enabled()) notFound();
   const profile = await requireActiveProfile();
   const staffWorkTrackingEnabled = isStaffWorkTrackingEnabled();
+  const phase8Enabled = isPhase8Enabled();
   const supabase = await createSupabaseServerClient();
   const [notificationsResult, preferencesResult, attemptsResult] =
     await Promise.all([
@@ -57,6 +59,13 @@ async function NotificationsContent() {
           .eq("recipient_id", profile.id)
           .maybeSingle()
     : null;
+  const documentPreferenceResult = phase8Enabled
+    ? await supabase
+        .from("notification_preferences")
+        .select("document_updates")
+        .eq("recipient_id", profile.id)
+        .maybeSingle()
+    : null;
 
   const queryErrors = [
     { operation: "notifications", error: notificationsResult.error },
@@ -64,6 +73,10 @@ async function NotificationsContent() {
     {
         operation: "billing notification preference",
         error: billingPreferenceResult?.error ?? null,
+    },
+    {
+      operation: "document notification preference",
+      error: documentPreferenceResult?.error ?? null,
     },
     { operation: "email attempts", error: attemptsResult.error },
   ].filter(({ error }) => error !== null);
@@ -140,6 +153,7 @@ async function NotificationsContent() {
       chat_messages: true,
     }),
     billing_updates: billingPreferenceResult?.data?.billing_updates ?? true,
+    document_updates: documentPreferenceResult?.data?.document_updates ?? true,
   };
   const emailStatus = getEmailConfigurationStatus();
   const successfulTest = attemptsResult.data?.find(
@@ -210,6 +224,7 @@ async function NotificationsContent() {
       <NotificationPreferencesForm
         preferences={preferences}
         showBillingUpdates={staffWorkTrackingEnabled}
+        showDocumentUpdates={phase8Enabled}
       />
 
       {(profile.role === "super_admin" || profile.role === "admin") && (

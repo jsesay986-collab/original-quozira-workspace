@@ -7,6 +7,7 @@ import { userHasFinanceAccess } from "@/lib/finance/access";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { areInvoicePaymentProofsEnabled } from "@/lib/finance/payment-proof-availability";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
+import { getInvoiceDisplayStatus } from "@/lib/phase7/documents";
 import { InvoiceCreateForm } from "./invoice-create-form";
 import { PaymentClaimReviewForm } from "./payment-claim-review-form";
 
@@ -164,11 +165,19 @@ async function InvoicesContent() {
               {invoiceResult.data.map((invoice) => (
                 <tr className="border-b border-zinc-100 last:border-0" key={invoice.id}>
                   <td className="px-4 py-3 font-medium">
-                    <Link className="underline" href={`/finance/documents/invoice/${invoice.id}/print`}>
+                    <Link className="underline" href={`/finance/documents/invoice/${invoice.id}/print?format=pdf`}>
                       {invoice.invoice_number}
                     </Link>
                   </td>
-                  <td className="px-4 py-3"><StatusBadge status={invoice.status} /></td>
+                  <td className="px-4 py-3">
+                    <StatusBadge
+                      status={getInvoiceDisplayStatus(
+                        invoice.status,
+                        invoice.due_date,
+                        Number(invoice.balance_due)
+                      )}
+                    />
+                  </td>
                   <td className="px-4 py-3">{invoice.issue_date}</td>
                   <td className="px-4 py-3">{invoice.due_date}</td>
                   <td className="px-4 py-3 text-right">

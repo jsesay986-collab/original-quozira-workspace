@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { requireClientProfile } from "@/lib/auth/guards";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
+import { getInvoiceDisplayStatus } from "@/lib/phase7/documents";
 import { InvoiceClaimForm } from "./payment-claim-form";
 import { areInvoicePaymentProofsEnabled } from "@/lib/finance/payment-proof-availability";
 
@@ -153,7 +155,21 @@ async function PortalInvoicesContent({
                       Issued {invoice.issue_date} · Due {invoice.due_date}
                     </p>
                   </div>
-                  <StatusBadge status={invoice.status} />
+                  <div className="flex items-center gap-3">
+                    <StatusBadge
+                      status={getInvoiceDisplayStatus(
+                        invoice.status,
+                        invoice.due_date,
+                        Number(invoice.balance_due)
+                      )}
+                    />
+                    <Link
+                      className="text-sm font-medium text-blue-800 underline"
+                      href={`/finance/documents/invoice/${invoice.id}/print?format=pdf`}
+                    >
+                      Download PDF
+                    </Link>
+                  </div>
                 </div>
                 <dl className="grid gap-3 sm:grid-cols-3">
                   <div>

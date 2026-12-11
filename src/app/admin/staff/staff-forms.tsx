@@ -9,7 +9,6 @@ import {
   offboardStaffMember,
   resendStaffInvitation,
   setStaffPosition,
-  updateStaffContactVisibility,
   type CleanupActionState,
   type OffboardActionState,
   type PositionActionState,
@@ -148,48 +147,6 @@ export function SetStaffPositionForm({
       <FormFeedback message={state.message} success={state.success} />
       <button className={primaryButtonClass} disabled={pending} type="submit">
         {pending ? "Saving..." : "Save position"}
-      </button>
-    </form>
-  );
-}
-
-export function StaffContactVisibilityForm({
-  profileId,
-  emailVisible,
-  phoneVisible,
-}: {
-  profileId: string;
-  emailVisible: boolean;
-  phoneVisible: boolean;
-}) {
-  const [state, action, pending] = useActionState(
-    updateStaffContactVisibility,
-    initialPositionState
-  );
-
-  return (
-    <form action={action} aria-busy={pending} className="space-y-4">
-      <input name="profileId" type="hidden" value={profileId} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Show email to assigned clients">
-          <select className={inputClass} defaultValue={emailVisible ? "on" : "off"} name="showEmail">
-            <option value="off">No</option>
-            <option value="on">Yes</option>
-          </select>
-        </Field>
-        <Field label="Show phone to assigned clients">
-          <select className={inputClass} defaultValue={phoneVisible ? "on" : "off"} name="showPhone">
-            <option value="off">No</option>
-            <option value="on">Yes</option>
-          </select>
-        </Field>
-      </div>
-      <p className="text-xs leading-5 text-slate-600">
-        By default, clients see assigned staff names, photos and positions only. These options require administrator approval.
-      </p>
-      <FormFeedback message={state.message} success={state.success} />
-      <button className={secondaryButtonClass} disabled={pending} type="submit">
-        {pending ? "Saving..." : "Save contact visibility"}
       </button>
     </form>
   );

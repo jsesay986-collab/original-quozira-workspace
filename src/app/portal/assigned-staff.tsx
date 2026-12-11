@@ -8,31 +8,16 @@ type AssignedStaff = {
   full_name: string | null;
   avatar_path: string | null;
   position: string | null;
-  email: string | null;
-  phone: string | null;
 };
 
 export async function AssignedStaff({ clientId }: { clientId: string }) {
   const supabase = await createSupabaseServerClient();
-  const [staffResult, contactResult] = await Promise.all([
-    supabase.rpc("list_client_assigned_staff"),
-    supabase.rpc("list_client_assigned_staff_contact"),
-  ]);
+  const staffResult = await supabase.rpc("list_client_assigned_staff");
   if (staffResult.error) throw staffResult.error;
-  if (contactResult.error) throw contactResult.error;
 
-  const contactByProfileId = new Map(
-    contactResult.data
-      .filter((contact) => contact.client_id === clientId)
-      .map((contact) => [contact.profile_id, contact])
-  );
   const staff: AssignedStaff[] = staffResult.data
     .filter((person) => person.client_id === clientId)
-    .map((person) => ({
-      ...person,
-      email: contactByProfileId.get(person.profile_id)?.email ?? null,
-      phone: contactByProfileId.get(person.profile_id)?.phone ?? null,
-    }));
+    .map((person) => person);
 
   return (
     <section aria-labelledby="assigned-staff-heading" className="space-y-4">
@@ -71,22 +56,6 @@ export async function AssignedStaff({ clientId }: { clientId: string }) {
                   <p className="mt-0.5 text-sm text-slate-700">
                     {person.position}
                   </p>
-                )}
-                {person.email && (
-                  <a
-                    className="mt-2 block break-all text-sm text-[var(--brand-blue)] underline"
-                    href={`mailto:${person.email}`}
-                  >
-                    {person.email}
-                  </a>
-                )}
-                {person.phone && (
-                  <a
-                    className="mt-1 block text-sm text-[var(--brand-blue)] underline"
-                    href={`tel:${person.phone}`}
-                  >
-                    {person.phone}
-                  </a>
                 )}
               </div>
             </li>

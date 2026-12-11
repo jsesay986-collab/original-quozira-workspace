@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import {
   isStaffRole,
   requireAdminProfile,
-  requireStaffProfile,
+  requireRole,
 } from "@/lib/auth/guards";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -174,7 +174,12 @@ export async function sendManualStaffEmail(
     return { message: "Staff email is not enabled in this environment." };
   }
 
-  const actor = await requireStaffProfile();
+  const actor = await requireRole([
+    "super_admin",
+    "admin",
+    "manager",
+    "employee",
+  ]);
   const parsed = composeSchema.safeParse({
     recipientEmail: formData.get("recipientEmail"),
     subject: formData.get("subject"),

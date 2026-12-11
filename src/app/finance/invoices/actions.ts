@@ -201,7 +201,7 @@ export async function reviewInvoicePaymentClaim(
   if (!isPhase7Enabled()) {
     return { message: "Phase 7 invoices are not enabled." };
   }
-  const { profile, supabase } = await requireFinanceAccess("full");
+  const { supabase } = await requireFinanceAccess("full");
   const claimId = z.uuid().safeParse(formData.get("claimId"));
   const decision = z.enum(["approved", "rejected"]).safeParse(
     formData.get("decision")
@@ -213,112 +213,47 @@ export async function reviewInvoicePaymentClaim(
     return { message: "Choose a valid payment claim and decision." };
   }
 
-  const { data: claim, error: claimError } = await supabase
-    .from("invoice_payment_claims")
-    .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, status")
-    .eq("id", claimId.data)
-    .maybeSingle();
-  if (claimError) throw claimError;
-  if (!claim) return { message: "The payment claim could not be found." };
-  if (claim.status !== "pending") {
+  const { data: result, error } = await supabase.rpc(
+    "review_invoice_payment_claim",
+    {
+      target_claim_id: claimId.data,
+      target_decision: decision.data,
+      target_review_note: reviewNote ?? null,
+    }
+  );
+  if (error) throw error;
+  if (result === "not_found") {
+    return { message: "The payment claim could not be found." };
+  }
+  if (result === "already_reviewed") {
     return { message: "This payment claim has already been reviewed." };
   }
-
-  if (decision.data === "rejected") {
-    const { error } = await supabase
-      .from("invoice_payment_claims")
-      .update({
-        status: "rejected",
-        reviewed_by: profile.id,
-        reviewed_at: new Date().toISOString(),
-        review_note: reviewNote,
-      })
-      .eq("id", claim.id)
-      .eq("status", "pending");
-    if (error) throw error;
-  } else {
-    const { data: invoice, error: invoiceError } = await supabase
-      .from("invoices")
-      .select("id, invoice_number, amount_paid, balance_due, total, currency, status")
-      .eq("id", claim.invoice_id)
-      .maybeSingle();
-    if (invoiceError) throw invoiceError;
-    if (!invoice) return { message: "The linked invoice could not be found." };
-    if (invoice.status === "void" || Number(invoice.balance_due) <= 0) {
-      return { message: "This invoice no longer has an outstanding balance." };
-    }
-    if (claim.currency !== invoice.currency) {
-      return { message: "The payment claim currency does not match the invoice." };
-    }
-    if (
-      Math.round(Number(claim.amount) * 100) >
-      Math.round(Number(invoice.balance_due) * 100)
-    ) {
-      return {
-        message:
-          "The claimed amount exceeds the invoice balance. Reject this claim and ask the client to resubmit the correct amount.",
-      };
-    }
-
-    const amountPaid = Number(invoice.amount_paid) + Number(claim.amount);
-    const balanceDue = Math.max(0, Number(invoice.total) - amountPaid);
-    const status = balanceDue === 0 ? "paid" : "partial";
-
-    const { error: paymentError } = await supabase
-      .from("payments_received")
-      .insert({
-        received_on: new Date().toISOString().slice(0, 10),
-        client_id: claim.client_id,
-        amount: Number(claim.amount),
-        currency: claim.currency,
-        method: claim.payment_method,
-        reference: claim.transaction_reference,
-        invoice_reference: invoice.invoice_number,
-        note: reviewNote,
-        status: "active",
-      });
-    if (paymentError) throw paymentError;
-
-    const { error: invoiceUpdateError } = await supabase
-      .from("invoices")
-      .update({
-        amount_paid: amountPaid,
-        balance_due: balanceDue,
-        status,
-        updated_by: profile.id,
-      })
-      .eq("id", invoice.id);
-    if (invoiceUpdateError) throw invoiceUpdateError;
-
-    const { error: claimUpdateError } = await supabase
-      .from("invoice_payment_claims")
-      .update({
-        status: "approved",
-        reviewed_by: profile.id,
-        reviewed_at: new Date().toISOString(),
-        review_note: reviewNote,
-      })
-      .eq("id", claim.id)
-      .eq("status", "pending");
-    if (claimUpdateError) throw claimUpdateError;
+  if (result === "claim_changed") {
+    return {
+      message: "This payment claim changed while it was being reviewed. Reload and retry.",
+    };
   }
-
-  await recordAuditEvent(
-    supabase,
-    {
-      actor_id: profile.id,
-      action: `finance.invoice_payment_claim_${decision.data}`,
-      entity_type: "invoice_payment_claim",
-      entity_id: claim.id,
-      new_data: {
-        invoice_id: claim.invoice_id,
-        amount: claim.amount,
-        decision: decision.data,
-        review_note: reviewNote,
-      },
-    },
-    createSupabaseAdminClient()
-  );
+  if (result === "invoice_not_found") {
+    return { message: "The linked invoice could not be found." };
+  }
+  if (result === "invoice_not_payable") {
+    return { message: "This invoice no longer has an outstanding balance." };
+  }
+  if (result === "currency_mismatch") {
+    return { message: "The payment claim currency does not match the invoice." };
+  }
+  if (result === "invoice_client_mismatch") {
+    return { message: "The payment claim is not linked to the invoice's client." };
+  }
+  if (result === "amount_exceeds_balance") {
+    return {
+      message:
+        "The claimed amount exceeds the invoice balance. Reject this claim and ask the client to resubmit the correct amount.",
+    };
+  }
+  if (result !== decision.data) {
+    throw new Error("The payment claim review returned an unexpected result.");
+  }
 
   revalidatePath("/finance/invoices");
   revalidatePath("/finance/payments");

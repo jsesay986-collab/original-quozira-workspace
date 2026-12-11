@@ -44,12 +44,6 @@ export const positionUpdateSchema = z.object({
     .transform((value) => value || null),
 });
 
-export const contactVisibilitySchema = z.object({
-  profileId: z.uuid(),
-  showEmail: z.enum(["on", "off"]).transform((value) => value === "on"),
-  showPhone: z.enum(["on", "off"]).transform((value) => value === "on"),
-});
-
 export const staffInvitationSchema = z.object({
   email: z.email().trim().max(254).transform((value) => value.toLowerCase()),
   fullName: z

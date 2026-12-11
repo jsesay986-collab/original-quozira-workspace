@@ -13,6 +13,7 @@ const initialState: NotificationActionState = {};
 export function NotificationPreferencesForm({
   preferences,
   showBillingUpdates,
+  showDocumentUpdates,
 }: {
   preferences: {
     in_app_enabled: boolean;
@@ -21,8 +22,10 @@ export function NotificationPreferencesForm({
     work_request_updates: boolean;
     chat_messages: boolean;
     billing_updates?: boolean;
+    document_updates?: boolean;
   };
   showBillingUpdates: boolean;
+  showDocumentUpdates: boolean;
 }) {
   const [state, action, pending] = useActionState(
     saveNotificationPreferences,
@@ -40,6 +43,9 @@ export function NotificationPreferencesForm({
         ["chatMessages", "Chat messages", preferences.chat_messages],
         ...(showBillingUpdates
           ? [["billingUpdates", "Service invoice notifications", preferences.billing_updates ?? true]]
+          : []),
+        ...(showDocumentUpdates
+          ? [["documentUpdates", "Client document updates", preferences.document_updates ?? true]]
           : []),
       ].map(([name, label, checked]) => (
         <label className="flex min-h-11 items-center gap-3 text-sm" key={String(name)}>

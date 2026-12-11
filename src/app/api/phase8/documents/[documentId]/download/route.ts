@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireActiveProfile, requireClientProfile, requireRole } from "@/lib/auth/guards";
+import { recordAuditEvent } from "@/lib/auth/audit";
 import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -52,6 +53,17 @@ export async function GET(
   }
 
   const adminClient = createSupabaseAdminClient();
+  await recordAuditEvent(
+    supabase,
+    {
+      actor_id: profile.id,
+      action: "client_document.downloaded",
+      entity_type: "client_document",
+      entity_id: document.id,
+      new_data: { visibility: document.visibility },
+    },
+    adminClient
+  );
   const { data: signed, error: signingError } = await adminClient.storage
     .from("quozira-client-documents")
     .createSignedUrl(version.storage_path, 60);

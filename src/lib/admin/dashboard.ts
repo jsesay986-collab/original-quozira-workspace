@@ -103,12 +103,13 @@ export async function getAdminDashboardSummary() {
       .in("status", ["sent", "partial"])
       .gt("balance_due", 0);
 
-    if (!result.error) {
-      if (result.data === null) {
-        throw new Error("Supabase returned no invoice rows for the admin dashboard.");
-      }
-      unpaidInvoices = result.data.length;
+    if (result.error) {
+      throw result.error;
     }
+    if (result.data === null) {
+      throw new Error("Supabase returned no invoice rows for the admin dashboard.");
+    }
+    unpaidInvoices = result.data.length;
   }
 
   return {

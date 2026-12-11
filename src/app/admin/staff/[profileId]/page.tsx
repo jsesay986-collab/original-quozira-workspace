@@ -14,7 +14,6 @@ import {
   OffboardStaffForm,
   ResendStaffInvitationForm,
   SetStaffPositionForm,
-  StaffContactVisibilityForm,
 } from "../staff-forms";
 
 export const metadata = {
@@ -48,7 +47,7 @@ export default async function StaffProfilePage({
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "id,email,full_name,phone,bio,timezone,avatar_path,role,status,job_title,client_email_visible,client_phone_visible"
+      "id,email,full_name,phone,bio,timezone,avatar_path,role,status,job_title"
     )
     .eq("id", profileId)
     .maybeSingle();
@@ -86,12 +85,6 @@ export default async function StaffProfilePage({
     }
   }
 
-  const canShowClientContactSettings = [
-    "super_admin",
-    "admin",
-    "manager",
-    "employee",
-  ].includes(profile.role);
   const isPendingStaff =
     profile.status === "invited" && profile.role !== "client";
 
@@ -160,17 +153,6 @@ export default async function StaffProfilePage({
             encryptionKeyConfigured={encryptionKeyConfigured}
             mailbox={mailbox}
             profileEmail={profile.email}
-            profileId={profile.id}
-          />
-        </Card>
-      )}
-
-      {canShowClientContactSettings && (
-        <Card className="space-y-4">
-          <h2 className="text-lg font-semibold">Client contact visibility</h2>
-          <StaffContactVisibilityForm
-            emailVisible={profile.client_email_visible}
-            phoneVisible={profile.client_phone_visible}
             profileId={profile.id}
           />
         </Card>

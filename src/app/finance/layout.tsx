@@ -57,7 +57,7 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
     { href: "/finance/expenses", label: "Expenses", icon: "receipt" },
     { href: "/finance/categories", label: "Categories", icon: "tags" },
   ];
-  if (phase6Enabled) {
+  if (phase6Enabled && profile.role !== "accountant") {
     financeItems.push({
       href: "/admin/email",
       label: "Email",

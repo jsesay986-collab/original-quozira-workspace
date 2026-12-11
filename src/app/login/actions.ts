@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { recordAuditEvent, recordAuthenticationEvent } from "@/lib/auth/audit";
 import { getHomePathForRole, isStaffRole } from "@/lib/auth/guards";
+import { consumeAuthRateLimit } from "@/lib/auth/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const loginSchema = z.object({
@@ -43,6 +44,19 @@ export async function login(
     }
 
     return { errors };
+  }
+
+  if (
+    !(await consumeAuthRateLimit(
+      "login",
+      parsed.data.email,
+      10,
+      15 * 60
+    ))
+  ) {
+    return {
+      message: "Too many sign-in attempts. Wait 15 minutes before trying again.",
+    };
   }
 
   const supabase = await createSupabaseServerClient();

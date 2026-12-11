@@ -58,7 +58,8 @@ export type NotificationType =
   | "work_request_updated"
   | "chat_message"
   | "assignment"
-  | "invoice_issued";
+  | "invoice_issued"
+  | "document_available";
 export type EmailAttemptStatus =
   | "not_configured"
   | "queued"
@@ -488,6 +489,7 @@ export type Database = {
           manager_id: string | null;
           start_date: string | null;
           due_date: string | null;
+          client_visible: boolean;
           progress_percent: number;
           created_at: string;
           updated_at: string;
@@ -501,6 +503,7 @@ export type Database = {
           manager_id?: string | null;
           start_date?: string | null;
           due_date?: string | null;
+          client_visible?: boolean;
           progress_percent?: number;
           created_at?: string;
           updated_at?: string;
@@ -514,6 +517,7 @@ export type Database = {
           manager_id?: string | null;
           start_date?: string | null;
           due_date?: string | null;
+          client_visible?: boolean;
           progress_percent?: number;
           created_at?: string;
           updated_at?: string;
@@ -1540,6 +1544,7 @@ export type Database = {
           work_request_updates: boolean;
           chat_messages: boolean;
           billing_updates: boolean;
+          document_updates: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1551,6 +1556,7 @@ export type Database = {
           work_request_updates?: boolean;
           chat_messages?: boolean;
           billing_updates?: boolean;
+          document_updates?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1562,6 +1568,7 @@ export type Database = {
           work_request_updates?: boolean;
           chat_messages?: boolean;
           billing_updates?: boolean;
+          document_updates?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1679,6 +1686,27 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      review_invoice_payment_claim: {
+        Args: {
+          target_claim_id: string;
+          target_decision: string;
+          target_review_note: string | null;
+        };
+        Returns: string;
+      };
+      consume_auth_action_rate_limit: {
+        Args: {
+          target_action: string;
+          target_key_hash: string;
+          target_limit: number;
+          target_window_seconds: number;
+        };
+        Returns: boolean;
+      };
+      offboard_staff_member: {
+        Args: { target_profile_id: string };
+        Returns: number;
+      };
       next_finance_document_number: {
         Args: { target_document_type: string; target_prefix?: string | null };
         Returns: string;
@@ -1709,14 +1737,6 @@ export type Database = {
       };
       set_profile_position: {
         Args: { target_profile_id: string; new_position: string | null };
-        Returns: undefined;
-      };
-      set_profile_client_contact_visibility: {
-        Args: {
-          target_profile_id: string;
-          show_email: boolean;
-          show_phone: boolean;
-        };
         Returns: undefined;
       };
       set_profile_avatar_path_by_server: {

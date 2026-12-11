@@ -18,8 +18,8 @@
 
 1. Open **Finance > Invoices** and inspect the client's claimed amount, method, transaction reference and note.
 2. Open the optional proof file when one is attached, and verify receipt through the appropriate payment channel.
-3. Approve a verified claim to record the payment and update the invoice's paid amount and balance. Reject an incorrect claim with a clear review note so the client can correct it.
-4. Download the invoice statement CSV for reconciliation.
+3. Approve a verified claim to atomically record the payment and update the invoice's paid amount and balance. Reject an incorrect claim with a clear review note so the client can correct it.
+4. Download the invoice PDF or statement CSV for reconciliation. The invoice status shows overdue when an unpaid balance remains after its due date.
 
 Only users with full Finance access can review claims or download the Finance statement. A claim is not a recorded payment until it is approved.
 

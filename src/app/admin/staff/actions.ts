@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { requireAdminProfile, requireRole } from "@/lib/auth/guards";
+import { hashSensitiveIdentifier } from "@/lib/auth/rate-limit";
 import { getWorkspaceUrl } from "@/lib/auth/workspace-url";
 import { areProfileFeaturesEnabled } from "@/lib/profiles/availability";
 import {
-  contactVisibilitySchema,
   positionUpdateSchema,
   staffInvitationSchema,
 } from "@/lib/profiles/validation";
@@ -132,12 +132,13 @@ async function countRecentStaffInvites(
     "staff.user_invitation_requested",
     "staff.user_invitation_resent_requested",
   ];
+  const emailHash = hashSensitiveIdentifier("invitation-email", email);
   const [emailRequests, actorRequests] = await Promise.all([
     adminClient
       .from("audit_logs")
       .select("id", { count: "exact", head: true })
       .in("action", actionNames)
-      .contains("new_data", { email })
+      .contains("new_data", { email_hash: emailHash })
       .gte("created_at", since),
     adminClient
       .from("audit_logs")
@@ -175,9 +176,8 @@ async function logStaffInvite(
       entity_type: "staff_invitation",
       entity_id: details.userId,
       new_data: {
-        email: details.email,
+        email_hash: hashSensitiveIdentifier("invitation-email", details.email),
         role: details.role,
-        ...(details.reason ? { reason: details.reason } : {}),
         ...(details.clientCount !== undefined
           ? { client_count: details.clientCount }
           : {}),
@@ -456,36 +456,6 @@ export async function setStaffPosition(
   return { message: "Position saved.", success: true };
 }
 
-export async function updateStaffContactVisibility(
-  _previousState: PositionActionState,
-  formData: FormData
-): Promise<PositionActionState> {
-  await requireAdminProfile();
-  const parsed = contactVisibilitySchema.safeParse({
-    profileId: formData.get("profileId"),
-    showEmail: formData.get("showEmail"),
-    showPhone: formData.get("showPhone"),
-  });
-  if (!parsed.success) {
-    return { message: parsed.error.issues[0]?.message ?? "Choose valid contact visibility settings." };
-  }
-  if (!isProfileEnabled()) {
-    return { message: "Contact visibility is unavailable until reviewed migrations are enabled." };
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("set_profile_client_contact_visibility", {
-    target_profile_id: parsed.data.profileId,
-    show_email: parsed.data.showEmail,
-    show_phone: parsed.data.showPhone,
-  });
-  if (error) throw error;
-
-  revalidatePath(`/admin/staff/${parsed.data.profileId}`);
-  revalidatePath("/portal");
-  return { message: "Client contact visibility saved.", success: true };
-}
-
 export async function offboardStaffMember(
   _previousState: OffboardActionState,
   formData: FormData
@@ -527,34 +497,9 @@ export async function offboardStaffMember(
     .eq("id", parsed.data.profileId)
     .maybeSingle();
   if (profileError) throw profileError;
-  if (!profile || !isStaffRole(profile.role)) {
+  if (!profile || !isStaffRole(profile.role) || profile.status !== "active") {
     return { message: "Only an active staff profile can be offboarded." };
   }
-  if (profile.status === "suspended") {
-    return { message: "This staff account is already suspended." };
-  }
-
-  const { data: assignments, error: assignmentsError } = await adminClient
-    .from("staff_assignments")
-    .select("client_id")
-    .eq("employee_id", parsed.data.profileId);
-  if (assignmentsError) throw assignmentsError;
-
-  const affectedClientIds = Array.from(
-    new Set((assignments ?? []).map((assignment) => assignment.client_id))
-  );
-
-  const { error: assignmentDeleteError } = await adminClient
-    .from("staff_assignments")
-    .delete()
-    .eq("employee_id", parsed.data.profileId);
-  if (assignmentDeleteError) throw assignmentDeleteError;
-
-  const { error: profileUpdateError } = await adminClient
-    .from("profiles")
-    .update({ status: "suspended" })
-    .eq("id", parsed.data.profileId);
-  if (profileUpdateError) throw profileUpdateError;
 
   const { error: authBanError } =
     await adminClient.auth.admin.updateUserById(parsed.data.profileId, {
@@ -562,30 +507,22 @@ export async function offboardStaffMember(
     });
   if (authBanError) throw authBanError;
 
-  await recordAuditEvent(
-    supabase,
-    {
-      actor_id: actor.id,
-      action: "staff.offboarded",
-      entity_type: "staff_profile",
-      entity_id: parsed.data.profileId,
-      new_data: {
-        reason: parsed.data.reason,
-        previous_status: profile.status,
-        affected_client_ids: affectedClientIds,
-        affected_client_count: affectedClientIds.length,
-        assignment_count: assignments?.length ?? 0,
-      },
-    },
-    adminClient
+  const { error: offboardError } = await supabase.rpc(
+    "offboard_staff_member",
+    { target_profile_id: parsed.data.profileId }
   );
+  if (offboardError) {
+    throw new Error(
+      `The Auth account was banned, but Workspace offboarding did not complete. Retry the action to revoke assignments and suspend the profile: ${offboardError.message}`
+    );
+  }
 
   revalidatePath("/admin/staff");
   revalidatePath(`/admin/staff/${parsed.data.profileId}`);
   revalidatePath("/admin");
   return {
     message:
-      "Staff account suspended, Auth access banned and client assignments revoked.",
+      "Staff account suspended, Auth access banned and assignments revoked while preserving their history.",
     success: true,
   };
 }

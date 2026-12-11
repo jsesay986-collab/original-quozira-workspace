@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireActiveProfile, requireClientProfile, requireRole } from "@/lib/auth/guards";
+import { recordAuditEvent } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { areTicketAttachmentsEnabled } from "@/lib/phase5/availability";
@@ -65,6 +66,18 @@ export async function GET(
       { status: 404, headers: { "cache-control": "no-store" } }
     );
   }
+
+  await recordAuditEvent(
+    sessionClient,
+    {
+      actor_id: actor.id,
+      action: "support_ticket.attachment_downloaded",
+      entity_type: "ticket_attachment",
+      entity_id: attachmentId,
+      new_data: { ticket_id: attachment.ticket_id },
+    },
+    adminClient
+  );
 
   const { data: signedUrl, error: signingError } = await adminClient.storage
     .from(bucketName)

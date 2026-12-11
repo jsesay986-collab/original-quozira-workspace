@@ -30,6 +30,7 @@ function getValidationErrors(
       field === "ticketId" ||
       field === "status" ||
       field === "priority" ||
+      field === "dueAt" ||
       field === "body" ||
       field === "assignedTo"
     ) {
@@ -54,10 +55,15 @@ export async function updateTicket(
     "manager",
     "employee",
   ]);
+  const dueAtValue = formData.get("dueAt");
   const parsed = updateTicketSchema.safeParse({
     ticketId: formData.get("ticketId"),
     status: formData.get("status"),
     priority: formData.get("priority"),
+    dueAt:
+      typeof dueAtValue === "string" && dueAtValue.trim() !== ""
+        ? dueAtValue
+        : null,
     assignedTo: formData.has("assignedTo")
       ? formData.get("assignedTo") || null
       : undefined,
@@ -70,7 +76,7 @@ export async function updateTicket(
   const supabase = await createSupabaseServerClient();
   const { data: existing, error: lookupError } = await supabase
     .from("tickets")
-    .select("id, client_id, status, priority, assigned_to")
+    .select("id, client_id, status, priority, assigned_to, due_at")
     .eq("id", parsed.data.ticketId)
     .maybeSingle();
 
@@ -80,10 +86,14 @@ export async function updateTicket(
   const updates: {
     status: (typeof parsed.data)["status"];
     priority: (typeof parsed.data)["priority"];
+    due_at: string | null;
     assigned_to?: string | null;
   } = {
     status: parsed.data.status,
     priority: parsed.data.priority,
+    due_at: parsed.data.dueAt
+      ? `${parsed.data.dueAt}T23:59:59.999Z`
+      : null,
   };
 
   if (formData.has("assignedTo")) {
@@ -135,6 +145,7 @@ export async function updateTicket(
   if (
     existing.status === parsed.data.status &&
     existing.priority === parsed.data.priority &&
+    existing.due_at === updates.due_at &&
     (!formData.has("assignedTo") ||
       existing.assigned_to === (parsed.data.assignedTo ?? null))
   ) {
@@ -150,8 +161,11 @@ export async function updateTicket(
   updateQuery = existing.assigned_to
     ? updateQuery.eq("assigned_to", existing.assigned_to)
     : updateQuery.is("assigned_to", null);
+  updateQuery = existing.due_at
+    ? updateQuery.eq("due_at", existing.due_at)
+    : updateQuery.is("due_at", null);
   const { data: updated, error: updateError } = await updateQuery
-    .select("id, status, priority, assigned_to")
+    .select("id, status, priority, assigned_to, due_at")
     .maybeSingle();
 
   if (updateError) throw updateError;
@@ -172,11 +186,13 @@ export async function updateTicket(
         status: existing.status,
         priority: existing.priority,
         assigned_to: existing.assigned_to,
+        due_at: existing.due_at,
       },
       new_data: {
         status: updated.status,
         priority: updated.priority,
         assigned_to: updated.assigned_to,
+        due_at: updated.due_at,
       },
     },
     createSupabaseAdminClient()

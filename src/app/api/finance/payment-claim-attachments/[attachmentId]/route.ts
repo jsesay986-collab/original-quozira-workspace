@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { notFound } from "next/navigation";
 import { requireActiveProfile } from "@/lib/auth/guards";
 import { requireFinanceAccess } from "@/lib/finance/access";
+import { recordAuditEvent } from "@/lib/auth/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -30,6 +31,18 @@ export async function GET(
     .maybeSingle();
   if (error) throw error;
   if (!attachment) notFound();
+
+  const sessionClient = await createSupabaseServerClient();
+  await recordAuditEvent(
+    sessionClient,
+    {
+      actor_id: profile.id,
+      action: "finance.payment_claim_proof_downloaded",
+      entity_type: "invoice_payment_claim_attachment",
+      entity_id: attachmentId,
+    },
+    createSupabaseAdminClient()
+  );
 
   const { data: signedUrl, error: signingError } =
     await createSupabaseAdminClient().storage

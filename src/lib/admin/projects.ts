@@ -31,6 +31,7 @@ const projectFields = {
   managerId: z.uuid().nullable(),
   startDate: z.iso.date().nullable(),
   dueDate: z.iso.date().nullable(),
+  clientVisible: z.boolean(),
   progressPercent: z
     .string()
     .regex(/^(?:100|[1-9]?\d)$/, {
@@ -154,6 +155,7 @@ export type ProjectFormField =
   | "managerId"
   | "startDate"
   | "dueDate"
+  | "clientVisible"
   | "progressPercent";
 
 export type TaskFormField =
