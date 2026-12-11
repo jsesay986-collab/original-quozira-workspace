@@ -1,0 +1,34 @@
+import "server-only";
+
+export function getWorkspaceUrl() {
+  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+
+  if (!configuredUrl) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SITE_URL. Configure the Workspace URL in .env.local."
+    );
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(configuredUrl);
+  } catch {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must be an absolute HTTP or HTTPS URL."
+    );
+  }
+
+  if (
+    (url.protocol !== "http:" && url.protocol !== "https:") ||
+    !url.hostname ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must be an absolute HTTP or HTTPS URL."
+    );
+  }
+
+  return url.origin;
+}

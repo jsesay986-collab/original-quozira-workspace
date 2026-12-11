@@ -29,6 +29,32 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Staff email
+
+Staff can send manually composed email from their own configured Zoho EU
+mailbox. An administrator configures a mailbox on that person's staff profile;
+the employee then sends from **Email** in Workspace. The mailbox email is used
+as both the SMTP login and sender address, and the password must be a Zoho app
+password.
+
+Before configuring mailboxes:
+
+1. Apply `supabase/migrations/20261210080000_staff_smtp_mailboxes.sql` after the
+   Phase 6 notifications migration.
+2. Generate a separate 32-byte encryption key locally, for example with
+   `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`.
+3. Set the result as the server-only `STAFF_EMAIL_ENCRYPTION_KEY` environment
+   variable. Keep the same key across deployments and back it up securely.
+   Never commit it or share it in chat. Losing it makes saved mailbox passwords
+   undecryptable; replacing a mailbox password in the staff profile will then
+   be required.
+4. Ensure `PHASE6_ENABLED=true` after the migration is applied and the key is
+   configured. Use **Administration → Staff profiles** to configure each staff
+   mailbox. Staff send messages from **Email**.
+
+Workspace sends only manually composed messages. Incoming mail remains in Zoho
+Mail, and ticket/work-request email automation is not enabled.
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

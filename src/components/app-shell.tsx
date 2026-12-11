@@ -1,0 +1,436 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut,
+  X,
+  LayoutDashboard,
+  Users,
+  BarChart3,
+  CreditCard,
+  ReceiptText,
+  Tags,
+  WalletCards,
+  FolderKanban,
+  Clock3,
+  ClipboardCheck,
+  Building2,
+  Activity,
+  Bell,
+  UserRoundCog,
+  Settings,
+  ScrollText,
+  ClipboardList,
+  BriefcaseBusiness,
+  UserRound,
+  Mail,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { QuoziraLogo } from "@/components/quozira-logo";
+import { QuoziraWordmark } from "@/components/quozira-wordmark";
+
+export type AppNavItem = {
+  href: string;
+  label: string;
+  icon: AppIconName;
+  exact?: boolean;
+};
+
+export type AppIconName =
+  | "activity"
+  | "bar-chart"
+  | "briefcase"
+  | "building"
+  | "clipboard"
+  | "clipboard-check"
+  | "clock"
+  | "credit-card"
+  | "dashboard"
+  | "folder"
+  | "mail"
+  | "receipt"
+  | "scroll"
+  | "settings"
+  | "tags"
+  | "user"
+  | "user-cog"
+  | "users"
+  | "wallet";
+
+const icons: Record<AppIconName, LucideIcon> = {
+  activity: Activity,
+  "bar-chart": BarChart3,
+  briefcase: BriefcaseBusiness,
+  building: Building2,
+  clipboard: ClipboardList,
+  "clipboard-check": ClipboardCheck,
+  clock: Clock3,
+  "credit-card": CreditCard,
+  dashboard: LayoutDashboard,
+  folder: FolderKanban,
+  mail: Mail,
+  receipt: ReceiptText,
+  scroll: ScrollText,
+  settings: Settings,
+  tags: Tags,
+  user: UserRound,
+  "user-cog": UserRoundCog,
+  users: Users,
+  wallet: WalletCards,
+};
+
+export type AppNavGroup = {
+  label?: string;
+  items: AppNavItem[];
+};
+
+type AppShellProps = {
+  variant: "admin" | "portal";
+  brandHref: string;
+  accountName: string;
+  accountPosition?: string | null;
+  accountLabel: string;
+  accountProfileId: string;
+  accountAvatarPath?: string | null;
+  notificationsHref?: string;
+  unreadNotifications?: number;
+  navGroups: AppNavGroup[];
+  signOutAction: (formData: FormData) => void | Promise<void>;
+  children: ReactNode;
+};
+
+export function AppShell({
+  variant,
+  brandHref,
+  accountName,
+  accountPosition,
+  accountLabel,
+  accountProfileId,
+  accountAvatarPath,
+  notificationsHref,
+  unreadNotifications = 0,
+  navGroups,
+  signOutAction,
+  children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const storageKey = `quozira:${variant}:sidebar-collapsed`;
+  const desktopCollapsed = useSyncExternalStore(
+    (onStoreChange) => {
+      const handleChange = () => onStoreChange();
+      window.addEventListener("storage", handleChange);
+      window.addEventListener("quozira-sidebar-change", handleChange);
+      return () => {
+        window.removeEventListener("storage", handleChange);
+        window.removeEventListener("quozira-sidebar-change", handleChange);
+      };
+    },
+    () => localStorage.getItem(storageKey) === "true",
+    () => false
+  );
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+
+  const closeMobileDrawer = useCallback(() => {
+    setMobileOpen(false);
+    window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawerCloseRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMobileDrawer();
+      }
+      if (event.key === "Tab" && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((element) => !element.hasAttribute("aria-hidden"));
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen, closeMobileDrawer]);
+
+  const toggleDesktopSidebar = () => {
+    localStorage.setItem(storageKey, String(!desktopCollapsed));
+    window.dispatchEvent(new Event("quozira-sidebar-change"));
+  };
+
+  const isSelected = (item: AppNavItem) =>
+    item.exact
+      ? pathname === item.href
+      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+  const sidebarContent = (mobile: boolean) => (
+    <div className="flex h-full flex-col">
+      <div
+        className={`flex h-[68px] items-center border-b border-slate-200/80 px-4 ${
+          desktopCollapsed && !mobile ? "justify-center" : "justify-between"
+        }`}
+      >
+        <Link
+          aria-label="Quozira Workspace home"
+          className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          href={brandHref}
+        >
+          <QuoziraLogo size={40} />
+          {(!desktopCollapsed || mobile) && (
+            <QuoziraWordmark className="h-8 w-[112px] object-contain object-left" />
+          )}
+        </Link>
+        {mobile ? (
+          <button
+            aria-label="Close navigation"
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            onClick={closeMobileDrawer}
+            ref={drawerCloseRef}
+            type="button"
+          >
+            <X aria-hidden="true" size={21} />
+          </button>
+        ) : (
+          !desktopCollapsed && (
+            <button
+              aria-label="Collapse desktop sidebar"
+              className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              onClick={toggleDesktopSidebar}
+              type="button"
+            >
+              <PanelLeftClose aria-hidden="true" size={20} />
+            </button>
+          )
+        )}
+      </div>
+
+      <nav
+        aria-label={variant === "admin" ? "Workspace navigation" : "Client portal navigation"}
+        className="flex-1 overflow-y-auto px-3 py-4"
+      >
+        {navGroups.map((group, groupIndex) => (
+          <div className={groupIndex > 0 ? "mt-5" : ""} key={group.label ?? groupIndex}>
+            {group.label && (!desktopCollapsed || mobile) && (
+              <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                {group.label}
+              </p>
+            )}
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const selected = isSelected(item);
+                const Icon = icons[item.icon];
+                return (
+                  <Link
+                    aria-current={selected ? "page" : undefined}
+                    className={`group flex min-h-11 items-center rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                      selected
+                        ? "bg-[var(--brand-navy)] text-white shadow-sm"
+                        : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+                    } ${desktopCollapsed && !mobile ? "justify-center" : "gap-3"}`}
+                    href={item.href}
+                    key={item.href}
+                    onClick={mobile ? closeMobileDrawer : undefined}
+                    title={desktopCollapsed && !mobile ? item.label : undefined}
+                  >
+                    <Icon aria-hidden="true" className="shrink-0" size={19} />
+                    {(!desktopCollapsed || mobile) && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-slate-200/80 p-3">
+        {(!desktopCollapsed || mobile) ? (
+          <form action={signOutAction}>
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="truncate text-sm font-semibold text-slate-950">
+                {accountName}
+                {accountPosition && (
+                  <span className="font-normal text-slate-600"> · {accountPosition}</span>
+                )}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-slate-500">{accountLabel}</p>
+              <button
+                className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                type="submit"
+              >
+                Sign out
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form action={signOutAction}>
+            <button
+              aria-label={`Sign out ${accountName}`}
+              className="grid size-11 w-full place-items-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              title="Sign out"
+              type="submit"
+            >
+              <LogOut aria-hidden="true" size={19} />
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[var(--brand-surface)] text-slate-950">
+      <a
+        className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
+        href="#workspace-main"
+      >
+        Skip to main content
+      </a>
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-slate-200 bg-white lg:block ${
+          desktopCollapsed ? "w-[76px]" : "w-[280px]"
+        }`}
+      >
+        {sidebarContent(false)}
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            aria-label="Close navigation overlay"
+            className="absolute inset-0 size-full bg-slate-950/45"
+            onClick={closeMobileDrawer}
+            type="button"
+          />
+          <aside
+            aria-label="Mobile navigation"
+            aria-modal="true"
+            className="absolute inset-y-0 left-0 w-[min(86vw,320px)] border-r border-slate-200 bg-white shadow-2xl"
+            role="dialog"
+            ref={drawerRef}
+          >
+            {sidebarContent(true)}
+          </aside>
+        </div>
+      )}
+
+      <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[76px]" : "lg:pl-[280px]"}`}>
+        <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+          <div className="flex h-[68px] items-center justify-between px-4 sm:px-6">
+            <button
+              aria-expanded={!desktopCollapsed}
+              aria-label={
+                desktopCollapsed
+                  ? "Expand desktop sidebar"
+                  : "Collapse desktop sidebar"
+              }
+              className="hidden size-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 lg:grid"
+              onClick={toggleDesktopSidebar}
+              type="button"
+            >
+              {desktopCollapsed ? (
+                <PanelLeftOpen aria-hidden="true" size={21} />
+              ) : (
+                <Menu aria-hidden="true" size={21} />
+              )}
+            </button>
+            <button
+              aria-expanded={mobileOpen}
+              aria-label="Open navigation"
+              className="grid size-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              ref={menuButtonRef}
+              type="button"
+            >
+              <Menu aria-hidden="true" size={21} />
+            </button>
+
+            <div className="flex min-w-0 items-center gap-3">
+              {notificationsHref && (
+                <Link
+                  aria-label={
+                    unreadNotifications > 0
+                      ? `Notifications, ${unreadNotifications} unread`
+                      : "Notifications"
+                  }
+                  className="relative grid size-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  href={notificationsHref}
+                  title="Notifications"
+                >
+                  <Bell aria-hidden="true" size={20} />
+                  {unreadNotifications > 0 && (
+                    <span className="absolute right-1 top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-5 text-white">
+                      {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                    </span>
+                  )}
+                </Link>
+              )}
+              <div className="flex items-center gap-2 lg:hidden">
+                <QuoziraLogo className="rounded-lg" size={36} />
+                <QuoziraWordmark className="hidden h-7 w-[96px] object-contain object-left sm:block" />
+              </div>
+              <div className="hidden text-right sm:block">
+                <p className="max-w-[220px] truncate text-sm font-semibold text-slate-950">
+                  {accountName}
+                </p>
+                <p className="max-w-[260px] truncate text-xs text-slate-600">
+                  {accountPosition || accountLabel}
+                </p>
+              </div>
+              <ProfileAvatar
+                avatarPath={accountAvatarPath ?? null}
+                name={accountName}
+                profileId={accountProfileId}
+                size={40}
+              />
+            </div>
+          </div>
+        </header>
+        <main
+          className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          id="workspace-main"
+          tabIndex={-1}
+        >
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

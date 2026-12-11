@@ -6,16 +6,33 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:phase4:local": "node scripts/test-phase4-pglite.mjs",
+    "test:staff-mfa:local": "node scripts/test-staff-mfa-pglite.mjs",
+    "test:phase5-attachments:local": "node scripts/test-phase5-attachments-pglite.mjs",
+    "test:phase6:local": "node scripts/test-phase6-pglite.mjs",
+    "test:phase7:local": "node scripts/test-phase7-pglite.mjs",
+    "test:phase8:local": "node scripts/test-phase8-pglite.mjs",
+    "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.12",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^1.88.0",
     "next": "16.5.0",
+    "nodemailer": "^10.6.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

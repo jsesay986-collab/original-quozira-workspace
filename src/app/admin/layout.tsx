@@ -1,0 +1,236 @@
+import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
+import {
+  AppShell,
+  type AppNavGroup,
+  type AppNavItem,
+} from "@/components/app-shell";
+import { requireStaffProfile } from "@/lib/auth/guards";
+import { userHasFinanceAccess } from "@/lib/finance/access";
+import { isPhase4Enabled } from "@/lib/phase4/availability";
+import {
+  isChatMessagesEnabled,
+  isPhase5Enabled,
+} from "@/lib/phase5/availability";
+import { isPhase8Enabled } from "@/lib/phase8/availability";
+import { isPhase6Enabled } from "@/lib/phase6/availability";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { signOutWorkspaceUser } from "./actions";
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+          <p className="text-sm text-zinc-600">Checking staff access...</p>
+        </main>
+      }
+    >
+      <AdminWorkspace>{children}</AdminWorkspace>
+    </Suspense>
+  );
+}
+
+async function AdminWorkspace({ children }: { children: ReactNode }) {
+  await io();
+  const profile = await requireStaffProfile();
+  const canViewFinance = await userHasFinanceAccess(profile);
+  const phase4Enabled = isPhase4Enabled();
+  const phase5Enabled = isPhase5Enabled();
+  const phase8Enabled = isPhase8Enabled();
+  const phase6Enabled = isPhase6Enabled();
+  const supabase = await createSupabaseServerClient();
+  const { data: account } = await supabase
+    .from("profiles")
+    .select("full_name,email,job_title,avatar_path")
+    .eq("id", profile.id)
+    .maybeSingle();
+  let unreadCount = 0;
+  if (phase6Enabled) {
+    const unreadResult = await supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", profile.id)
+      .is("read_at", null);
+    if (!unreadResult.error) {
+      unreadCount = unreadResult.count ?? 0;
+    }
+  }
+
+  const canManageWorkspace =
+    profile.role === "super_admin" || profile.role === "admin";
+  const navGroups: AppNavGroup[] = [
+    {
+      items: [
+        {
+          href: "/admin",
+          label: "Overview",
+          icon: "dashboard",
+          exact: true,
+        },
+        { href: "/admin/clients", label: "Clients", icon: "users" },
+        { href: "/admin/handbook", label: "Staff handbook", icon: "clipboard" },
+        { href: "/profile", label: "My profile", icon: "user" },
+      ],
+    },
+  ];
+
+  if (phase6Enabled) {
+    navGroups[0].items.push({
+      href: "/admin/email",
+      label: "Email",
+      icon: "mail",
+    });
+  }
+
+  if (canViewFinance) {
+    navGroups.push({
+      label: "Finance",
+      items: [
+        { href: "/finance", label: "Dashboard", icon: "bar-chart", exact: true },
+        { href: "/finance/payments", label: "Payments", icon: "credit-card" },
+        { href: "/finance/expenses", label: "Expenses", icon: "receipt" },
+        { href: "/finance/categories", label: "Categories", icon: "tags" },
+        { href: "/finance/export", label: "CSV export", icon: "wallet" },
+      ],
+    });
+  }
+
+  if (phase4Enabled) {
+    const phase4Items: AppNavItem[] = [];
+    if (
+      profile.role === "super_admin" ||
+      profile.role === "admin" ||
+      profile.role === "manager" ||
+      profile.role === "employee"
+    ) {
+      phase4Items.push({
+        href: "/admin/projects",
+        label: "Projects",
+        icon: "folder",
+      });
+      phase4Items.push({
+        href: "/admin/time-entries",
+        label: "Time entries",
+        icon: "clock",
+      });
+    }
+    if (
+      profile.role === "super_admin" ||
+      profile.role === "admin" ||
+      profile.role === "manager"
+    ) {
+      phase4Items.push({
+        href: "/admin/work-requests",
+        label: "Work requests",
+        icon: "clipboard-check",
+      });
+    }
+    if (canManageWorkspace) {
+      phase4Items.push({
+        href: "/admin/services",
+        label: "Services",
+        icon: "building",
+      });
+      phase4Items.push({
+        href: "/admin/subscriptions",
+        label: "Subscriptions",
+        icon: "activity",
+      });
+    }
+    if (phase4Items.length > 0) {
+      navGroups.push({ label: "Workspace work", items: phase4Items });
+    }
+  }
+
+  if (
+    phase5Enabled &&
+    ["super_admin", "admin", "manager", "employee"].includes(profile.role)
+  ) {
+    const supportItems: AppNavItem[] = [
+      {
+        href: "/admin/tickets",
+        label: "Support tickets",
+        icon: "clipboard-check",
+      },
+    ];
+    if (canManageWorkspace && isChatMessagesEnabled()) {
+      supportItems.push({
+        href: "/admin/chat",
+        label: "Website chat",
+        icon: "briefcase",
+      });
+    }
+    navGroups.push({
+      label: "Support",
+      items: supportItems,
+    });
+  }
+
+  if (phase8Enabled) {
+    const documentItems: AppNavItem[] = [
+      { href: "/admin/documents", label: "Documents", icon: "building" },
+    ];
+    if (canManageWorkspace) {
+      documentItems.push({
+        href: "/admin/reports",
+        label: "Reports",
+        icon: "bar-chart",
+      });
+    }
+    navGroups.push({ label: "Documents & reports", items: documentItems });
+  }
+
+  if (canManageWorkspace) {
+    const administrationItems: AppNavItem[] = [];
+    administrationItems.push({
+      href: "/admin/staff",
+      label: "Staff profiles",
+      icon: "user-cog",
+    });
+    administrationItems.push({
+      href: "/admin/permissions",
+      label: "Role permissions",
+      icon: "settings",
+    });
+    if (profile.role === "super_admin") {
+      administrationItems.push({
+        href: "/admin/accountants",
+        label: "Accountants",
+        icon: "user-cog",
+      });
+    }
+    administrationItems.push(
+      { href: "/admin/settings", label: "Settings", icon: "settings" },
+      { href: "/admin/audit-logs", label: "Audit log", icon: "scroll" },
+      { href: "/admin/backups", label: "Backups & exports", icon: "wallet" },
+      { href: "/admin/guides", label: "Workspace guides", icon: "briefcase" }
+    );
+    navGroups.push({
+      label: "Administration",
+      items: administrationItems,
+    });
+  }
+
+  return (
+    <AppShell
+      accountAvatarPath={account?.avatar_path}
+      notificationsHref={phase6Enabled ? "/notifications" : undefined}
+      unreadNotifications={unreadCount}
+      accountLabel={profile.role.replace("_", " ")}
+      accountPosition={account?.job_title}
+      accountProfileId={profile.id}
+      accountName={
+        account?.full_name?.trim() ||
+        account?.email ||
+        "Workspace account"
+      }
+      brandHref="/admin"
+      navGroups={navGroups}
+      signOutAction={signOutWorkspaceUser}
+      variant="admin"
+    >
+      {children}
+    </AppShell>
+  );
+}

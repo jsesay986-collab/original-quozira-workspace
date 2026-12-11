@@ -1,0 +1,1740 @@
+export type AppRole =
+  | "super_admin"
+  | "admin"
+  | "manager"
+  | "employee"
+  | "accountant"
+  | "client";
+
+export type ProfileStatus = "invited" | "active" | "suspended";
+export type ClientCompanyStatus = "lead" | "active" | "paused" | "ended";
+export type ServiceCategory =
+  | "customer_care"
+  | "customer_experience"
+  | "business_operations"
+  | "quality_assurance"
+  | "digital_ai"
+  | "bookkeeping";
+export type SubscriptionStatus = "active" | "paused" | "ended";
+export type ProjectStatus =
+  | "planned"
+  | "active"
+  | "on_hold"
+  | "completed"
+  | "cancelled";
+export type TaskStatus = "todo" | "in_progress" | "in_review" | "done";
+export type WorkPriority = "low" | "normal" | "high" | "urgent";
+export type WorkRequestStatus =
+  | "new"
+  | "reviewing"
+  | "accepted"
+  | "declined"
+  | "converted";
+export type TicketPriority = WorkPriority;
+export type TicketCategory = "billing" | "access" | "technical" | "service" | "other";
+export type TicketStatus =
+  | "open"
+  | "in_progress"
+  | "waiting_on_client"
+  | "resolved"
+  | "closed";
+export type QuotationStatus =
+  | "draft"
+  | "sent"
+  | "accepted"
+  | "declined"
+  | "expired";
+export type InvoiceStatus =
+  | "draft"
+  | "sent"
+  | "partial"
+  | "paid"
+  | "void";
+export type NotificationType =
+  | "ticket_created"
+  | "ticket_updated"
+  | "ticket_comment"
+  | "work_request_created"
+  | "work_request_updated"
+  | "chat_message"
+  | "assignment";
+export type EmailAttemptStatus =
+  | "not_configured"
+  | "queued"
+  | "sent"
+  | "failed";
+export type EmailAttemptTemplateType =
+  | "ticket_created"
+  | "ticket_updated"
+  | "ticket_comment"
+  | "work_request_created"
+  | "work_request_updated"
+  | "chat_message"
+  | "test_email"
+  | "manual_staff_email";
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          full_name: string | null;
+          phone: string | null;
+          avatar_url: string | null;
+          bio: string | null;
+          avatar_path: string | null;
+          client_email_visible: boolean;
+          client_phone_visible: boolean;
+          role: AppRole;
+          status: ProfileStatus;
+          job_title: string | null;
+          timezone: string;
+          last_seen_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          email: string;
+          full_name?: string | null;
+          phone?: string | null;
+          avatar_url?: string | null;
+          bio?: string | null;
+          avatar_path?: string | null;
+          client_email_visible?: boolean;
+          client_phone_visible?: boolean;
+          role: AppRole;
+          status?: ProfileStatus;
+          job_title?: string | null;
+          timezone?: string;
+          last_seen_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          full_name?: string | null;
+          phone?: string | null;
+          avatar_url?: string | null;
+          bio?: string | null;
+          avatar_path?: string | null;
+          client_email_visible?: boolean;
+          client_phone_visible?: boolean;
+          role?: AppRole;
+          status?: ProfileStatus;
+          job_title?: string | null;
+          timezone?: string;
+          last_seen_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_staff_details_account_manager_id_fkey";
+            columns: ["id"];
+            isOneToOne: false;
+            referencedRelation: "client_staff_details";
+            referencedColumns: ["account_manager_id"];
+          },
+          {
+            foreignKeyName: "client_users_user_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "client_users";
+            referencedColumns: ["user_id"];
+          },
+          {
+            foreignKeyName: "staff_assignments_assigned_by_fkey";
+            columns: ["id"];
+            isOneToOne: false;
+            referencedRelation: "staff_assignments";
+            referencedColumns: ["assigned_by"];
+          },
+          {
+            foreignKeyName: "staff_assignments_employee_id_fkey";
+            columns: ["id"];
+            isOneToOne: false;
+            referencedRelation: "staff_assignments";
+            referencedColumns: ["employee_id"];
+          },
+        ];
+      };
+      clients: {
+        Row: {
+          id: string;
+          company_name: string;
+          legal_name: string | null;
+          billing_email: string | null;
+          billing_address: string | null;
+          country: string | null;
+          industry: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_name: string;
+          legal_name?: string | null;
+          billing_email?: string | null;
+          billing_address?: string | null;
+          country?: string | null;
+          industry?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_name?: string;
+          legal_name?: string | null;
+          billing_email?: string | null;
+          billing_address?: string | null;
+          country?: string | null;
+          industry?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_staff_details_client_id_fkey";
+            columns: ["id"];
+            isOneToOne: true;
+            referencedRelation: "client_staff_details";
+            referencedColumns: ["client_id"];
+          },
+          {
+            foreignKeyName: "client_users_client_id_fkey";
+            columns: ["id"];
+            isOneToOne: false;
+            referencedRelation: "client_users";
+            referencedColumns: ["client_id"];
+          },
+          {
+            foreignKeyName: "staff_assignments_client_id_fkey";
+            columns: ["id"];
+            isOneToOne: false;
+            referencedRelation: "staff_assignments";
+            referencedColumns: ["client_id"];
+          },
+        ];
+      };
+      client_staff_details: {
+        Row: {
+          client_id: string;
+          status: ClientCompanyStatus;
+          account_manager_id: string | null;
+          internal_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          client_id: string;
+          status?: ClientCompanyStatus;
+          account_manager_id?: string | null;
+          internal_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          status?: ClientCompanyStatus;
+          account_manager_id?: string | null;
+          internal_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_staff_details_account_manager_id_fkey";
+            columns: ["account_manager_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_staff_details_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: true;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_users: {
+        Row: {
+          id: string;
+          client_id: string;
+          user_id: string;
+          is_primary_contact: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          user_id: string;
+          is_primary_contact?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          user_id?: string;
+          is_primary_contact?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_users_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_users_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_assignments: {
+        Row: {
+          id: string;
+          employee_id: string;
+          client_id: string;
+          assignment_role: "manager" | "employee";
+          assigned_by: string;
+          assigned_at: string;
+          revoked_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          client_id: string;
+          assignment_role: "manager" | "employee";
+          assigned_by: string;
+          assigned_at?: string;
+          revoked_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          employee_id?: string;
+          client_id?: string;
+          assignment_role?: "manager" | "employee";
+          assigned_by?: string;
+          assigned_at?: string;
+          revoked_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_assignments_assigned_by_fkey";
+            columns: ["assigned_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_assignments_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_assignments_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      services: {
+        Row: {
+          id: string;
+          name: string;
+          category: ServiceCategory;
+          description: string;
+          hourly_rate_usd: number;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category: ServiceCategory;
+          description?: string;
+          hourly_rate_usd?: number;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: ServiceCategory;
+          description?: string;
+          hourly_rate_usd?: number;
+          active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      client_subscriptions: {
+        Row: {
+          id: string;
+          client_id: string;
+          service_id: string;
+          hours_per_month: number;
+          hourly_rate_usd: number;
+          start_date: string;
+          end_date: string | null;
+          status: SubscriptionStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          service_id: string;
+          hours_per_month: number;
+          hourly_rate_usd: number;
+          start_date: string;
+          end_date?: string | null;
+          status?: SubscriptionStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          service_id?: string;
+          hours_per_month?: number;
+          hourly_rate_usd?: number;
+          start_date?: string;
+          end_date?: string | null;
+          status?: SubscriptionStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_subscriptions_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "client_subscriptions_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          id: string;
+          client_id: string;
+          name: string;
+          description: string;
+          status: ProjectStatus;
+          manager_id: string | null;
+          start_date: string | null;
+          due_date: string | null;
+          progress_percent: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          name: string;
+          description?: string;
+          status?: ProjectStatus;
+          manager_id?: string | null;
+          start_date?: string | null;
+          due_date?: string | null;
+          progress_percent?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          name?: string;
+          description?: string;
+          status?: ProjectStatus;
+          manager_id?: string | null;
+          start_date?: string | null;
+          due_date?: string | null;
+          progress_percent?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "projects_manager_id_fkey";
+            columns: ["manager_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      project_members: {
+        Row: {
+          id: string;
+          project_id: string;
+          user_id: string;
+          ended_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          user_id: string;
+          ended_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          user_id?: string;
+          ended_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_members_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          id: string;
+          project_id: string;
+          title: string;
+          description: string;
+          status: TaskStatus;
+          priority: WorkPriority;
+          assignee_id: string | null;
+          due_date: string | null;
+          client_visible: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          title: string;
+          description?: string;
+          status?: TaskStatus;
+          priority?: WorkPriority;
+          assignee_id?: string | null;
+          due_date?: string | null;
+          client_visible?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          title?: string;
+          description?: string;
+          status?: TaskStatus;
+          priority?: WorkPriority;
+          assignee_id?: string | null;
+          due_date?: string | null;
+          client_visible?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_id_fkey";
+            columns: ["assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      time_entries: {
+        Row: {
+          id: string;
+          employee_id: string;
+          client_id: string;
+          subscription_id: string;
+          project_id: string | null;
+          task_id: string | null;
+          work_date: string;
+          hours: number;
+          description: string;
+          billable: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          client_id: string;
+          subscription_id: string;
+          project_id?: string | null;
+          task_id?: string | null;
+          work_date: string;
+          hours: number;
+          description?: string;
+          billable?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          employee_id?: string;
+          client_id?: string;
+          subscription_id?: string;
+          project_id?: string | null;
+          task_id?: string | null;
+          work_date?: string;
+          hours?: number;
+          description?: string;
+          billable?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_entries_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "time_entries_subscription_id_client_id_fkey";
+            columns: ["subscription_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "client_subscriptions";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "time_entries_project_id_client_id_fkey";
+            columns: ["project_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "time_entries_task_id_project_id_fkey";
+            columns: ["task_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      work_requests: {
+        Row: {
+          id: string;
+          client_id: string;
+          submitted_by: string;
+          title: string;
+          description: string;
+          service_id: string | null;
+          priority: WorkPriority;
+          status: WorkRequestStatus;
+          converted_project_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          submitted_by: string;
+          title: string;
+          description: string;
+          service_id?: string | null;
+          priority?: WorkPriority;
+          status?: WorkRequestStatus;
+          converted_project_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          submitted_by?: string;
+          title?: string;
+          description?: string;
+          service_id?: string | null;
+          priority?: WorkPriority;
+          status?: WorkRequestStatus;
+          converted_project_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_requests_client_id_fkey";
+            columns: ["client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_requests_converted_project_id_client_id_fkey";
+            columns: ["converted_project_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "client_id"];
+          },
+          {
+            foreignKeyName: "work_requests_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "work_requests_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tickets: {
+        Row: {
+          id: string;
+          client_id: string;
+          created_by: string;
+          subject: string;
+          description: string;
+          category: TicketCategory;
+          priority: TicketPriority;
+          status: TicketStatus;
+          assigned_to: string | null;
+          due_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          created_by: string;
+          subject: string;
+          description: string;
+          category: TicketCategory;
+          priority?: TicketPriority;
+          status?: TicketStatus;
+          assigned_to?: string | null;
+          due_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          created_by?: string;
+          subject?: string;
+          description?: string;
+          category?: TicketCategory;
+          priority?: TicketPriority;
+          status?: TicketStatus;
+          assigned_to?: string | null;
+          due_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ticket_comments: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          author_id: string;
+          body: string;
+          is_internal: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_id: string;
+          author_id: string;
+          body: string;
+          is_internal?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          ticket_id?: string;
+          author_id?: string;
+          body?: string;
+          is_internal?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      ticket_attachments: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          uploaded_by: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          is_internal: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_id: string;
+          uploaded_by: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          is_internal?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          ticket_id?: string;
+          uploaded_by?: string;
+          storage_path?: string;
+          original_filename?: string;
+          content_type?: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes?: number;
+          is_internal?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      ticket_status_history: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          changed_by: string | null;
+          old_status: TicketStatus | null;
+          new_status: TicketStatus;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_id: string;
+          changed_by?: string | null;
+          old_status?: TicketStatus | null;
+          new_status: TicketStatus;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          ticket_id?: string;
+          changed_by?: string | null;
+          old_status?: TicketStatus | null;
+          new_status?: TicketStatus;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      payments_received: {
+        Row: {
+          id: string;
+          received_on: string;
+          client_id: string;
+          amount: number;
+          currency: string;
+          method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          reference: string | null;
+          note: string | null;
+          invoice_reference: string | null;
+          status: "active" | "void";
+          void_reason: string | null;
+          voided_by: string | null;
+          voided_at: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          deletion_reason: string | null;
+          deleted_status: "active" | "void" | null;
+          created_by: string;
+          created_at: string;
+          updated_by: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          received_on: string;
+          client_id: string;
+          amount: number;
+          currency?: string;
+          method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          reference?: string | null;
+          note?: string | null;
+          invoice_reference?: string | null;
+          status?: "active" | "void";
+          void_reason?: string | null;
+          voided_by?: string | null;
+          voided_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deletion_reason?: string | null;
+          deleted_status?: "active" | "void" | null;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          received_on?: string;
+          client_id?: string;
+          amount?: number;
+          currency?: string;
+          method?: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          reference?: string | null;
+          note?: string | null;
+          invoice_reference?: string | null;
+          status?: "active" | "void";
+          void_reason?: string | null;
+          voided_by?: string | null;
+          voided_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deletion_reason?: string | null;
+          deleted_status?: "active" | "void" | null;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      expense_categories: {
+        Row: {
+          id: string;
+          name: string;
+          is_active: boolean;
+          created_by: string;
+          created_at: string;
+          updated_by: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          is_active?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          is_active?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      expenses: {
+        Row: {
+          id: string;
+          expense_date: string;
+          amount: number;
+          currency: string;
+          category_id: string;
+          payee: string;
+          paid_by: string;
+          note: string | null;
+          client_id: string | null;
+          status: "active" | "void";
+          void_reason: string | null;
+          voided_by: string | null;
+          voided_at: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          deletion_reason: string | null;
+          deleted_status: "active" | "void" | null;
+          created_by: string;
+          created_at: string;
+          updated_by: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          expense_date: string;
+          amount: number;
+          currency?: string;
+          category_id: string;
+          payee: string;
+          paid_by: string;
+          note?: string | null;
+          client_id?: string | null;
+          status?: "active" | "void";
+          void_reason?: string | null;
+          voided_by?: string | null;
+          voided_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deletion_reason?: string | null;
+          deleted_status?: "active" | "void" | null;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          expense_date?: string;
+          amount?: number;
+          currency?: string;
+          category_id?: string;
+          payee?: string;
+          paid_by?: string;
+          note?: string | null;
+          client_id?: string | null;
+          status?: "active" | "void";
+          void_reason?: string | null;
+          voided_by?: string | null;
+          voided_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          deletion_reason?: string | null;
+          deleted_status?: "active" | "void" | null;
+          created_by?: string;
+          created_at?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      finance_receipts: {
+        Row: {
+          id: string;
+          expense_id: string;
+          storage_path: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          original_filename: string;
+          upload_status: "pending" | "ready" | "failed";
+          is_current: boolean;
+          created_by: string;
+          created_at: string;
+          uploaded_by: string | null;
+          uploaded_at: string | null;
+          updated_by: string;
+          updated_at: string;
+          replaced_by_receipt_id: string | null;
+          replaced_by: string | null;
+          replaced_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          expense_id: string;
+          storage_path: string;
+          content_type: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes: number;
+          original_filename: string;
+          upload_status?: "pending" | "ready" | "failed";
+          is_current?: boolean;
+          created_by?: string;
+          created_at?: string;
+          uploaded_by?: string | null;
+          uploaded_at?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+          replaced_by_receipt_id?: string | null;
+          replaced_by?: string | null;
+          replaced_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          expense_id?: string;
+          storage_path?: string;
+          content_type?: "application/pdf" | "image/jpeg" | "image/png";
+          size_bytes?: number;
+          original_filename?: string;
+          upload_status?: "pending" | "ready" | "failed";
+          is_current?: boolean;
+          created_by?: string;
+          created_at?: string;
+          uploaded_by?: string | null;
+          uploaded_at?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+          replaced_by_receipt_id?: string | null;
+          replaced_by?: string | null;
+          replaced_at?: string | null;
+        };
+        Relationships: [];
+      };
+      profile_photo_cleanup: {
+        Row: {
+          id: string;
+          profile_id: string;
+          storage_path: string;
+          queued_at: string;
+          cleaned_at: string | null;
+          last_error: string | null;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          storage_path: string;
+          queued_at?: string;
+          cleaned_at?: string | null;
+          last_error?: string | null;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          storage_path?: string;
+          queued_at?: string;
+          cleaned_at?: string | null;
+          last_error?: string | null;
+        };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          old_data: Json | null;
+          new_data: Json | null;
+          ip_address: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          old_data?: Json | null;
+          new_data?: Json | null;
+          ip_address?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string | null;
+          action?: string;
+          entity_type?: string;
+          entity_id?: string | null;
+          old_data?: Json | null;
+          new_data?: Json | null;
+          ip_address?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      workspace_settings: {
+        Row: {
+          key: string;
+          value: Json;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          value: Json;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          value?: Json;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      quotations: {
+        Row: {
+          id: string; quotation_number: string; client_id: string;
+          status: QuotationStatus; issue_date: string; expiry_date: string;
+          currency: string; subtotal: number; tax_total: number; total: number;
+          notes: string | null; created_by: string; updated_by: string;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; quotation_number: string; client_id: string;
+          status?: QuotationStatus; issue_date: string; expiry_date: string;
+          currency?: string; subtotal?: number; tax_total?: number; total?: number;
+          notes?: string | null; created_by: string; updated_by: string;
+          created_at?: string; updated_at?: string;
+        };
+        Update: {
+          quotation_number?: string; client_id?: string; status?: QuotationStatus;
+          issue_date?: string; expiry_date?: string; currency?: string;
+          subtotal?: number; tax_total?: number; total?: number;
+          notes?: string | null; updated_by?: string; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      quotation_items: {
+        Row: { id: string; quotation_id: string; description: string; quantity: number; unit_price: number; line_total: number; sort_order: number; created_at: string };
+        Insert: { id?: string; quotation_id: string; description: string; quantity: number; unit_price: number; line_total: number; sort_order?: number; created_at?: string };
+        Update: { description?: string; quantity?: number; unit_price?: number; line_total?: number; sort_order?: number };
+        Relationships: [];
+      };
+      invoices: {
+        Row: {
+          id: string; invoice_number: string; quotation_id: string | null; client_id: string;
+          status: InvoiceStatus; issue_date: string; due_date: string; currency: string;
+          subtotal: number; tax_total: number; total: number; amount_paid: number;
+          balance_due: number; notes: string | null; created_by: string;
+          updated_by: string; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; invoice_number: string; quotation_id?: string | null; client_id: string;
+          status?: InvoiceStatus; issue_date: string; due_date: string; currency?: string;
+          subtotal?: number; tax_total?: number; total?: number; amount_paid?: number;
+          balance_due?: number; notes?: string | null; created_by: string;
+          updated_by: string; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          quotation_id?: string | null; client_id?: string; status?: InvoiceStatus;
+          issue_date?: string; due_date?: string; currency?: string;
+          subtotal?: number; tax_total?: number; total?: number;
+          amount_paid?: number; balance_due?: number; notes?: string | null;
+          updated_by?: string; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      invoice_items: {
+        Row: { id: string; invoice_id: string; description: string; quantity: number; unit_price: number; line_total: number; sort_order: number; created_at: string };
+        Insert: { id?: string; invoice_id: string; description: string; quantity: number; unit_price: number; line_total: number; sort_order?: number; created_at?: string };
+        Update: { description?: string; quantity?: number; unit_price?: number; line_total?: number; sort_order?: number };
+        Relationships: [];
+      };
+      finance_document_sequences: {
+        Row: { document_type: "quotation" | "invoice"; prefix: string; current_number: number };
+        Insert: { document_type: "quotation" | "invoice"; prefix: string; current_number?: number };
+        Update: { prefix?: string; current_number?: number };
+        Relationships: [];
+      };
+      client_documents: {
+        Row: {
+          id: string; client_id: string; project_id: string | null;
+          title: string; category: "contract" | "proposal" | "report" | "deliverable" | "evidence" | "other";
+          visibility: "internal" | "client_visible"; uploaded_by: string;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; client_id: string; project_id?: string | null;
+          title: string; category: "contract" | "proposal" | "report" | "deliverable" | "evidence" | "other";
+          visibility?: "internal" | "client_visible"; uploaded_by: string;
+          created_at?: string; updated_at?: string;
+        };
+        Update: {
+          client_id?: string; project_id?: string | null; title?: string;
+          category?: "contract" | "proposal" | "report" | "deliverable" | "evidence" | "other";
+          visibility?: "internal" | "client_visible"; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      client_document_versions: {
+        Row: {
+          id: string; document_id: string; version_number: number;
+          storage_path: string; original_filename: string;
+          content_type: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" | "image/jpeg" | "image/png";
+          size_bytes: number; uploaded_by: string; created_at: string;
+        };
+        Insert: {
+          id?: string; document_id: string; version_number: number;
+          storage_path: string; original_filename: string;
+          content_type: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" | "image/jpeg" | "image/png";
+          size_bytes: number; uploaded_by: string; created_at?: string;
+        };
+        Update: {
+          version_number?: number; original_filename?: string;
+          content_type?: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" | "image/jpeg" | "image/png";
+          size_bytes?: number;
+        };
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string;
+          recipient_id: string;
+          type: NotificationType;
+          title: string;
+          body: string;
+          entity_type: string | null;
+          entity_id: string | null;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          recipient_id: string;
+          type: NotificationType;
+          title: string;
+          body: string;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          recipient_id?: string;
+          type?: NotificationType;
+          title?: string;
+          body?: string;
+          entity_type?: string | null;
+          entity_id?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: {
+          recipient_id: string;
+          in_app_enabled: boolean;
+          email_enabled: boolean;
+          ticket_updates: boolean;
+          work_request_updates: boolean;
+          chat_messages: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          recipient_id: string;
+          in_app_enabled?: boolean;
+          email_enabled?: boolean;
+          ticket_updates?: boolean;
+          work_request_updates?: boolean;
+          chat_messages?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          recipient_id?: string;
+          in_app_enabled?: boolean;
+          email_enabled?: boolean;
+          ticket_updates?: boolean;
+          work_request_updates?: boolean;
+          chat_messages?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      email_attempts: {
+        Row: {
+          id: string;
+          recipient_email: string;
+          sender_profile_id: string | null;
+          template_type: EmailAttemptTemplateType;
+          subject: string;
+          status: EmailAttemptStatus;
+          provider: string;
+          attempt_count: number;
+          error_code: string | null;
+          created_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          recipient_email: string;
+          sender_profile_id?: string | null;
+          template_type: EmailAttemptTemplateType;
+          subject: string;
+          status: EmailAttemptStatus;
+          provider?: string;
+          attempt_count?: number;
+          error_code?: string | null;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          recipient_email?: string;
+          sender_profile_id?: string | null;
+          template_type?: EmailAttemptTemplateType;
+          subject?: string;
+          status?: EmailAttemptStatus;
+          provider?: string;
+          attempt_count?: number;
+          error_code?: string | null;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_attempts_sender_profile_id_fkey";
+            columns: ["sender_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_email_mailboxes: {
+        Row: {
+          profile_id: string;
+          smtp_host: string;
+          smtp_port: number;
+          smtp_username: string;
+          sender_email: string;
+          password_ciphertext: string;
+          password_nonce: string;
+          password_auth_tag: string;
+          configured_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          smtp_host: string;
+          smtp_port: number;
+          smtp_username: string;
+          sender_email: string;
+          password_ciphertext: string;
+          password_nonce: string;
+          password_auth_tag: string;
+          configured_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          smtp_host?: string;
+          smtp_port?: number;
+          smtp_username?: string;
+          sender_email?: string;
+          password_ciphertext?: string;
+          password_nonce?: string;
+          password_auth_tag?: string;
+          configured_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_email_mailboxes_configured_by_fkey";
+            columns: ["configured_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_email_mailboxes_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      next_finance_document_number: {
+        Args: { target_document_type: string; target_prefix?: string | null };
+        Returns: string;
+      };
+      read_my_profile: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          profile_id: string;
+          email: string;
+          full_name: string | null;
+          position: string | null;
+          avatar_path: string | null;
+          bio: string | null;
+          phone: string | null;
+          timezone: string;
+          client_email_visible: boolean;
+          client_phone_visible: boolean;
+        }[];
+      };
+      update_my_profile: {
+        Args: {
+          new_full_name: string | null;
+          new_phone: string | null;
+          new_bio: string | null;
+          new_timezone: string;
+        };
+        Returns: undefined;
+      };
+      set_profile_position: {
+        Args: { target_profile_id: string; new_position: string | null };
+        Returns: undefined;
+      };
+      set_profile_client_contact_visibility: {
+        Args: {
+          target_profile_id: string;
+          show_email: boolean;
+          show_phone: boolean;
+        };
+        Returns: undefined;
+      };
+      set_profile_avatar_path_by_server: {
+        Args: {
+          target_profile_id: string;
+          actor_profile_id: string;
+          new_avatar_path: string | null;
+        };
+        Returns: string | null;
+      };
+      list_assigned_client_user_profiles: {
+        Args: { target_client_id: string };
+        Returns: {
+          client_id: string;
+          profile_id: string;
+          full_name: string | null;
+          email: string;
+          avatar_path: string | null;
+          position: string | null;
+          bio: string | null;
+          phone: string | null;
+          timezone: string;
+        }[];
+      };
+      list_client_assigned_staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          client_id: string;
+          profile_id: string;
+          full_name: string | null;
+          avatar_path: string | null;
+          position: string | null;
+        }[];
+      };
+      list_client_assigned_staff_contact: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          client_id: string;
+          profile_id: string;
+          email: string | null;
+          phone: string | null;
+        }[];
+      };
+      can_view_profile_avatar: {
+        Args: { target_profile_id: string };
+        Returns: boolean;
+      };
+      change_staff_role: {
+        Args: { target_role: AppRole; target_user_id: string };
+        Returns: undefined;
+      };
+      current_user_role: {
+        Args: Record<PropertyKey, never>;
+        Returns: AppRole | null;
+      };
+      is_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_assigned_to_client: {
+        Args: { target_client_id: string };
+        Returns: boolean;
+      };
+      user_client_ids: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
+      is_assigned_manager_to_client: {
+        Args: { target_client_id: string };
+        Returns: boolean;
+      };
+      is_project_member: {
+        Args: { target_project_id: string };
+        Returns: boolean;
+      };
+      is_assigned_to_project_client: {
+        Args: { target_project_id: string };
+        Returns: boolean;
+      };
+      is_project_client: {
+        Args: { target_project_id: string };
+        Returns: boolean;
+      };
+      can_manage_project: {
+        Args: { target_project_id: string };
+        Returns: boolean;
+      };
+      is_subscribed_to_service: {
+        Args: { target_service_id: string };
+        Returns: boolean;
+      };
+      client_monthly_service_usage: {
+        Args: { target_month: string };
+        Returns: {
+          service_id: string;
+          service_name: string;
+          hours_per_month: number;
+          hours_used: number;
+          hours_remaining: number;
+        }[];
+      };
+      admin_service_rate_cards: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+          hourly_rate_usd: number;
+          active: boolean;
+        }[];
+      };
+      admin_subscription_rate_cards: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          client_id: string;
+          service_id: string;
+          hours_per_month: number;
+          hourly_rate_usd: number;
+          monthly_cost_usd: number;
+          start_date: string;
+          end_date: string | null;
+          status: SubscriptionStatus;
+        }[];
+      };
+      list_project_staff: {
+        Args: { target_client_id: string };
+        Returns: {
+          id: string;
+          full_name: string | null;
+          role: Extract<AppRole, "manager" | "employee">;
+          job_title: string | null;
+        }[];
+      };
+      convert_work_request_to_project: {
+        Args: { target_request_id: string };
+        Returns: string;
+      };
+      has_finance_access: {
+        Args: { required_level: string };
+        Returns: boolean;
+      };
+      list_finance_clients: {
+        Args: Record<PropertyKey, never>;
+        Returns: { client_id: string; company_name: string }[];
+      };
+      log_finance_export: {
+        Args:
+          | {
+              export_kind: string;
+              export_from: string;
+              export_through: string;
+              include_voided: boolean;
+              include_deleted: boolean;
+            }
+          | {
+              export_kind: string;
+              export_from: string;
+              export_through: string;
+              include_voided: boolean;
+            };
+        Returns: string;
+      };
+      soft_delete_finance_payment: {
+        Args: { target_payment_id: string; reason: string };
+        Returns: undefined;
+      };
+      restore_finance_payment: {
+        Args: { target_payment_id: string };
+        Returns: undefined;
+      };
+      soft_delete_finance_expense: {
+        Args: { target_expense_id: string; reason: string };
+        Returns: undefined;
+      };
+      restore_finance_expense: {
+        Args: { target_expense_id: string };
+        Returns: undefined;
+      };
+      log_finance_receipt_download: {
+        Args: { receipt_id: string };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      app_role: AppRole;
+      profile_status: ProfileStatus;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
