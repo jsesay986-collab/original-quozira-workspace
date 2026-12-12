@@ -165,9 +165,27 @@ async function InvoicesContent() {
               {invoiceResult.data.map((invoice) => (
                 <tr className="border-b border-zinc-100 last:border-0" key={invoice.id}>
                   <td className="px-4 py-3 font-medium">
-                    <Link className="underline" href={`/finance/documents/invoice/${invoice.id}/print?format=pdf`}>
-                      {invoice.invoice_number}
-                    </Link>
+                    <div className="space-y-1">
+                      <Link className="underline" href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=en`}>
+                        {invoice.invoice_number}
+                      </Link>
+                      <div className="flex flex-wrap gap-2 text-xs font-normal">
+                        {[
+                          ["en", "EN"],
+                          ["fr", "FR"],
+                          ["es", "ES"],
+                          ["pt", "PT"],
+                        ].map(([lang, label]) => (
+                          <Link
+                            className="text-blue-800 underline"
+                            href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=${lang}`}
+                            key={lang}
+                          >
+                            {label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge

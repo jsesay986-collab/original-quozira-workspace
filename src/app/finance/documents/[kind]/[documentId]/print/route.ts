@@ -57,6 +57,13 @@ export async function GET(
     financeAccess?.supabase ?? (await createSupabaseServerClient());
   const workspaceSettings = await getWorkspaceSettings(supabase);
   const downloadPdf = request.nextUrl.searchParams.get("format") === "pdf";
+  const requestedLanguage = request.nextUrl.searchParams.get("lang");
+  const language =
+    requestedLanguage === "fr" ||
+    requestedLanguage === "es" ||
+    requestedLanguage === "pt"
+      ? requestedLanguage
+      : "en";
   if (kind === "quotation") {
     const { data: document, error } = await supabase
       .from("quotations")
@@ -73,6 +80,7 @@ export async function GET(
     if (itemsResult.error) throw itemsResult.error;
     const pdfInput: FinancialDocumentPdfInput = {
       label: "Quotation",
+      language,
       number: document.quotation_number,
       clientName: clientResult.data?.company_name ?? "",
       clientEmail: clientResult.data?.billing_email,
@@ -132,6 +140,7 @@ export async function GET(
   if (itemsResult.error) throw itemsResult.error;
   const pdfInput: FinancialDocumentPdfInput = {
     label: "Invoice",
+    language,
     number: document.invoice_number,
     clientName: clientResult.data?.company_name ?? "",
     clientEmail: clientResult.data?.billing_email,

@@ -163,12 +163,23 @@ async function PortalInvoicesContent({
                         Number(invoice.balance_due)
                       )}
                     />
-                    <Link
-                      className="text-sm font-medium text-blue-800 underline"
-                      href={`/finance/documents/invoice/${invoice.id}/print?format=pdf`}
-                    >
-                      Download PDF
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      <span className="text-zinc-600">Download PDF:</span>
+                      {[
+                        ["en", "English"],
+                        ["fr", "Français"],
+                        ["es", "Español"],
+                        ["pt", "Português"],
+                      ].map(([lang, label]) => (
+                        <Link
+                          className="text-blue-800 underline"
+                          href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=${lang}`}
+                          key={lang}
+                        >
+                          {label}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 </div>
                 <dl className="grid gap-3 sm:grid-cols-3">

@@ -10,6 +10,7 @@ import path from "node:path";
 
 export type FinancialDocumentPdfInput = {
   label: "Invoice" | "Quotation";
+  language?: "en" | "fr" | "es" | "pt";
   number: string;
   clientName: string;
   clientEmail?: string | null;
@@ -44,6 +45,103 @@ const margin = 48;
 const bodyColor = rgb(0.06, 0.1, 0.16);
 const mutedColor = rgb(0.34, 0.39, 0.46);
 const borderColor = rgb(0.85, 0.88, 0.92);
+
+const documentText = {
+  en: {
+    invoice: "Invoice",
+    quotation: "Quotation",
+    number: "Document number",
+    issued: "Date of issue",
+    due: "Date due",
+    expires: "Expires",
+    status: "Status",
+    billTo: "Bill to",
+    description: "Description",
+    qty: "Qty",
+    unitPrice: "Unit price",
+    amount: "Amount",
+    subtotal: "Subtotal",
+    tax: "Tax",
+    total: "Total",
+    paid: "Paid",
+    balance: "Balance due",
+    notes: "Notes",
+  },
+  fr: {
+    invoice: "Facture",
+    quotation: "Devis",
+    number: "Numero du document",
+    issued: "Date d'emission",
+    due: "Date d'echeance",
+    expires: "Expire le",
+    status: "Statut",
+    billTo: "Facturer a",
+    description: "Description",
+    qty: "Qte",
+    unitPrice: "Prix unitaire",
+    amount: "Montant",
+    subtotal: "Sous-total",
+    tax: "Taxe",
+    total: "Total",
+    paid: "Payé",
+    balance: "Solde dû",
+    notes: "Notes",
+  },
+  es: {
+    invoice: "Factura",
+    quotation: "Cotizacion",
+    number: "Numero del documento",
+    issued: "Fecha de emisión",
+    due: "Fecha de vencimiento",
+    expires: "Caduca",
+    status: "Estado",
+    billTo: "Facturar a",
+    description: "Descripcion",
+    qty: "Cant.",
+    unitPrice: "Precio unitario",
+    amount: "Importe",
+    subtotal: "Subtotal",
+    tax: "Impuesto",
+    total: "Total",
+    paid: "Pagado",
+    balance: "Saldo pendiente",
+    notes: "Notas",
+  },
+  pt: {
+    invoice: "Fatura",
+    quotation: "Cotacao",
+    number: "Numero do documento",
+    issued: "Data de emissao",
+    due: "Data de vencimento",
+    expires: "Expira",
+    status: "Estado",
+    billTo: "Cobrar a",
+    description: "Descricao",
+    qty: "Qtd.",
+    unitPrice: "Preco unitario",
+    amount: "Valor",
+    subtotal: "Subtotal",
+    tax: "Imposto",
+    total: "Total",
+    paid: "Pago",
+    balance: "Saldo devido",
+    notes: "Notas",
+  },
+} as const;
+
+function translateStatus(status: string, language: keyof typeof documentText) {
+  const normalized = status.toLowerCase();
+  if (language === "fr") {
+    return ({ draft: "Brouillon", sent: "Envoyée", partial: "Partielle", paid: "Payée", overdue: "En retard", void: "Annulée", accepted: "Acceptée", expired: "Expirée" } as Record<string, string>)[normalized] ?? status;
+  }
+  if (language === "es") {
+    return ({ draft: "Borrador", sent: "Enviada", partial: "Parcial", paid: "Pagada", overdue: "Vencida", void: "Anulada", accepted: "Aceptada", expired: "Caducada" } as Record<string, string>)[normalized] ?? status;
+  }
+  if (language === "pt") {
+    return ({ draft: "Rascunho", sent: "Enviada", partial: "Parcial", paid: "Paga", overdue: "Vencida", void: "Anulada", accepted: "Aceita", expired: "Expirada" } as Record<string, string>)[normalized] ?? status;
+  }
+  return status;
+}
 
 function pdfText(value: string): string {
   return value
@@ -81,6 +179,8 @@ function wrapText(
 export async function renderFinancialDocumentPdf(
   document: FinancialDocumentPdfInput
 ): Promise<Uint8Array> {
+  const language = document.language ?? "en";
+  const text = documentText[language];
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -113,10 +213,10 @@ export async function renderFinancialDocumentPdf(
   };
   const drawTableHeader = () => {
     cursor -= 14;
-    writeLine("Description", margin, 9, bold, mutedColor);
-    writeLine("Qty", 342, 9, bold, mutedColor);
-    writeLine("Unit price", 394, 9, bold, mutedColor);
-    writeLine("Amount", 492, 9, bold, mutedColor);
+    writeLine(text.description, margin, 9, bold, mutedColor);
+    writeLine(text.qty, 342, 9, bold, mutedColor);
+    writeLine(text.unitPrice, 394, 9, bold, mutedColor);
+    writeLine(text.amount, 492, 9, bold, mutedColor);
     cursor -= 7;
     page.drawLine({
       start: { x: margin, y: cursor },
@@ -127,7 +227,7 @@ export async function renderFinancialDocumentPdf(
     cursor -= 12;
   };
 
-  writeLine(document.label, margin, 24, bold);
+  writeLine(text[document.label === "Invoice" ? "invoice" : "quotation"], margin, 24, bold);
   if (logo) {
     const logoWidth = 180;
     const logoHeight = 68;
@@ -139,17 +239,17 @@ export async function renderFinancialDocumentPdf(
     });
   }
   cursor -= 30;
-  writeLine(`${document.label} number`, margin, 9, regular, mutedColor);
+  writeLine(text.number, margin, 9, regular, mutedColor);
   writeLine(document.number, 150, 10, bold);
   cursor -= 15;
-  writeLine("Date of issue", margin, 9, regular, mutedColor);
+  writeLine(text.issued, margin, 9, regular, mutedColor);
   writeLine(document.issueDate, 150, 10, regular);
   cursor -= 15;
-  writeLine(document.endLabel === "Due" ? "Date due" : "Expires", margin, 9, regular, mutedColor);
+  writeLine(document.endLabel === "Due" ? text.due : text.expires, margin, 9, regular, mutedColor);
   writeLine(document.endDate, 150, 10, regular);
   cursor -= 15;
-  writeLine("Status", margin, 9, regular, mutedColor);
-  writeLine(document.status, 150, 10, regular);
+  writeLine(text.status, margin, 9, regular, mutedColor);
+  writeLine(translateStatus(document.status, language), 150, 10, regular);
 
   cursor -= 24;
   writeLine(document.issuerName || "Quozira", margin, 11, bold);
@@ -171,7 +271,7 @@ export async function renderFinancialDocumentPdf(
   }
 
   const billToX = 340;
-  page.drawText("Bill to", {
+  page.drawText(text.billTo, {
     x: billToX,
     y: cursor,
     size: 10,
@@ -248,18 +348,18 @@ export async function renderFinancialDocumentPdf(
   if (cursor < margin + 100) addPage();
   cursor -= 5;
   const totals = [
-    ["Subtotal", document.subtotal],
-    ["Tax", document.taxTotal],
-    ["Total", document.total],
+    [text.subtotal, document.subtotal],
+    [text.tax, document.taxTotal],
+    [text.total, document.total],
     ...(document.amountPaid !== undefined && document.balanceDue !== undefined
       ? [
-          ["Paid", document.amountPaid] as const,
-          ["Balance due", document.balanceDue] as const,
+          [text.paid, document.amountPaid] as const,
+          [text.balance, document.balanceDue] as const,
         ]
       : []),
   ] as const;
   for (const [label, amount] of totals) {
-    const font = label === "Total" ? bold : regular;
+    const font = label === text.total ? bold : regular;
     writeLine(label, 360, 10, font);
     writeLine(`${document.currency} ${amount.toFixed(2)}`, 460, 10, font);
     cursor -= 16;
@@ -272,7 +372,7 @@ export async function renderFinancialDocumentPdf(
       pages.push(page);
       cursor = page.getHeight() - margin;
     }
-    writeLine("Notes", margin, 10, bold);
+    writeLine(text.notes, margin, 10, bold);
     cursor -= 15;
     for (const line of noteLines) {
       writeLine(line, margin, 9);
