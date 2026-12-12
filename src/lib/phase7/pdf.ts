@@ -45,6 +45,11 @@ const margin = 48;
 const bodyColor = rgb(0.06, 0.1, 0.16);
 const mutedColor = rgb(0.34, 0.39, 0.46);
 const borderColor = rgb(0.85, 0.88, 0.92);
+const tableHeaderColor = rgb(0.96, 0.975, 0.99);
+const tableRight = pageSize[0] - margin;
+const tableDescriptionRight = 320;
+const tableQtyRight = 360;
+const tableUnitPriceRight = 445;
 
 const documentText = {
   en: {
@@ -212,19 +217,43 @@ export async function renderFinancialDocumentPdf(
     page.drawText(pdfText(text), { x, y: cursor - size, size, font, color });
   };
   const drawTableHeader = () => {
-    cursor -= 14;
-    writeLine(text.description, margin, 9, bold, mutedColor);
-    writeLine(text.qty, 342, 9, bold, mutedColor);
-    writeLine(text.unitPrice, 394, 9, bold, mutedColor);
-    writeLine(text.amount, 492, 9, bold, mutedColor);
-    cursor -= 7;
+    cursor -= 10;
+    const headerHeight = 28;
+    const headerTop = cursor;
+    const headerBottom = cursor - headerHeight;
+    page.drawRectangle({
+      x: margin,
+      y: headerBottom,
+      width: tableRight - margin,
+      height: headerHeight,
+      color: tableHeaderColor,
+    });
+    page.drawText(pdfText(text.description), {
+      x: margin + 8,
+      y: headerBottom + 9,
+      size: 8,
+      font: bold,
+      color: mutedColor,
+    });
+    const drawRightHeader = (value: string, right: number) => {
+      page.drawText(pdfText(value), {
+        x: right - bold.widthOfTextAtSize(pdfText(value), 8),
+        y: headerBottom + 9,
+        size: 8,
+        font: bold,
+        color: mutedColor,
+      });
+    };
+    drawRightHeader(text.qty, tableQtyRight - 8);
+    drawRightHeader(text.unitPrice, tableUnitPriceRight - 8);
+    drawRightHeader(text.amount, tableRight - 8);
     page.drawLine({
-      start: { x: margin, y: cursor },
-      end: { x: page.getWidth() - margin, y: cursor },
-      thickness: 1,
+      start: { x: margin, y: headerBottom },
+      end: { x: tableRight, y: headerBottom },
+      thickness: 0.75,
       color: borderColor,
     });
-    cursor -= 12;
+    cursor = headerBottom - 14;
   };
 
   writeLine(text[document.label === "Invoice" ? "invoice" : "quotation"], margin, 24, bold);
@@ -301,38 +330,46 @@ export async function renderFinancialDocumentPdf(
   drawTableHeader();
 
   for (const item of document.items) {
-    const descriptionLines = wrapText(item.description, 280, regular, 9);
-    const rowHeight = Math.max(14, descriptionLines.length * 12);
+    const descriptionLines = wrapText(
+      item.description,
+      tableDescriptionRight - margin - 16,
+      regular,
+      9
+    );
+    const rowHeight = Math.max(24, descriptionLines.length * 12 + 12);
     if (cursor - rowHeight < margin + 105) addPage();
 
     descriptionLines.forEach((line, index) => {
       page.drawText(line, {
-        x: margin,
-        y: cursor - 9 - index * 12,
+        x: margin + 8,
+        y: cursor - 15 - index * 12,
         size: 9,
         font: regular,
         color: bodyColor,
       });
     });
-    page.drawText(pdfText(String(item.quantity)), {
-      x: 342,
-      y: cursor - 9,
+    const quantityText = pdfText(String(item.quantity));
+    page.drawText(quantityText, {
+      x: tableQtyRight - 8 - regular.widthOfTextAtSize(quantityText, 9),
+      y: cursor - 15,
       size: 9,
       font: regular,
       color: bodyColor,
     });
-    page.drawText(`${document.currency} ${item.unitPrice.toFixed(2)}`, {
-      x: 394,
-      y: cursor - 9,
+    const unitPriceText = `${document.currency} ${item.unitPrice.toFixed(2)}`;
+    page.drawText(unitPriceText, {
+      x: tableUnitPriceRight - 8 - regular.widthOfTextAtSize(unitPriceText, 8),
+      y: cursor - 15,
       size: 8,
       font: regular,
       color: bodyColor,
     });
-    page.drawText(`${document.currency} ${item.lineTotal.toFixed(2)}`, {
-      x: 492,
-      y: cursor - 9,
+    const lineTotalText = `${document.currency} ${item.lineTotal.toFixed(2)}`;
+    page.drawText(lineTotalText, {
+      x: tableRight - 8 - bold.widthOfTextAtSize(lineTotalText, 9),
+      y: cursor - 15,
       size: 8,
-      font: regular,
+      font: bold,
       color: bodyColor,
     });
     cursor -= rowHeight;
@@ -346,7 +383,6 @@ export async function renderFinancialDocumentPdf(
   }
 
   if (cursor < margin + 100) addPage();
-  cursor -= 5;
   const totals = [
     [text.subtotal, document.subtotal],
     [text.tax, document.taxTotal],
@@ -358,11 +394,44 @@ export async function renderFinancialDocumentPdf(
         ]
       : []),
   ] as const;
+  const totalsWidth = 205;
+  const totalsX = tableRight - totalsWidth;
+  const totalsTop = cursor - 8;
+  const totalsHeight = totals.length * 24 + 12;
+  page.drawRectangle({
+    x: totalsX,
+    y: totalsTop - totalsHeight,
+    width: totalsWidth,
+    height: totalsHeight,
+    color: rgb(0.985, 0.99, 1),
+  });
+  page.drawRectangle({
+    x: totalsX,
+    y: totalsTop - totalsHeight,
+    width: totalsWidth,
+    height: totalsHeight,
+    borderColor,
+    borderWidth: 0.75,
+  });
+  cursor = totalsTop - 18;
   for (const [label, amount] of totals) {
     const font = label === text.total ? bold : regular;
-    writeLine(label, 360, 10, font);
-    writeLine(`${document.currency} ${amount.toFixed(2)}`, 460, 10, font);
-    cursor -= 16;
+    const amountText = `${document.currency} ${amount.toFixed(2)}`;
+    page.drawText(pdfText(label), {
+      x: totalsX + 12,
+      y: cursor,
+      size: 9,
+      font,
+      color: bodyColor,
+    });
+    page.drawText(pdfText(amountText), {
+      x: tableRight - 12 - font.widthOfTextAtSize(pdfText(amountText), 9),
+      y: cursor,
+      size: 9,
+      font,
+      color: bodyColor,
+    });
+    cursor -= 24;
   }
 
   if (document.notes?.trim()) {
