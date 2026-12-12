@@ -68,6 +68,8 @@ const documentText = {
     subtotal: "Subtotal",
     tax: "Tax",
     total: "Total",
+    taxExcluded: "Subtotal",
+    taxIncluded: "Total",
     paid: "Paid",
     balance: "Balance due",
     notes: "Notes",
@@ -88,6 +90,8 @@ const documentText = {
     subtotal: "Sous-total",
     tax: "Taxe",
     total: "Total",
+    taxExcluded: "TOTAL HT",
+    taxIncluded: "TOTAL TTC",
     paid: "Payé",
     balance: "Solde dû",
     notes: "Notes",
@@ -108,6 +112,8 @@ const documentText = {
     subtotal: "Subtotal",
     tax: "Impuesto",
     total: "Total",
+    taxExcluded: "TOTAL SIN IMPUESTO",
+    taxIncluded: "TOTAL CON IMPUESTO",
     paid: "Pagado",
     balance: "Saldo pendiente",
     notes: "Notas",
@@ -128,6 +134,8 @@ const documentText = {
     subtotal: "Subtotal",
     tax: "Imposto",
     total: "Total",
+    taxExcluded: "TOTAL SEM IMPOSTO",
+    taxIncluded: "TOTAL COM IMPOSTO",
     paid: "Pago",
     balance: "Saldo devido",
     notes: "Notas",
@@ -329,7 +337,7 @@ export async function renderFinancialDocumentPdf(
   }
   drawTableHeader();
 
-  for (const item of document.items) {
+  for (const [itemIndex, item] of document.items.entries()) {
     const descriptionLines = wrapText(
       item.description,
       tableDescriptionRight - margin - 16,
@@ -338,6 +346,26 @@ export async function renderFinancialDocumentPdf(
     );
     const rowHeight = Math.max(24, descriptionLines.length * 12 + 12);
     if (cursor - rowHeight < margin + 105) addPage();
+
+    const rowTop = cursor;
+    const rowBottom = cursor - rowHeight;
+    if (itemIndex % 2 === 1) {
+      page.drawRectangle({
+        x: margin,
+        y: rowBottom,
+        width: tableRight - margin,
+        height: rowHeight,
+        color: rgb(0.985, 0.99, 1),
+      });
+    }
+    for (const dividerX of [tableDescriptionRight, tableQtyRight, tableUnitPriceRight]) {
+      page.drawLine({
+        start: { x: dividerX, y: rowTop },
+        end: { x: dividerX, y: rowBottom },
+        thickness: 0.35,
+        color: borderColor,
+      });
+    }
 
     descriptionLines.forEach((line, index) => {
       page.drawText(line, {
@@ -384,9 +412,9 @@ export async function renderFinancialDocumentPdf(
 
   if (cursor < margin + 100) addPage();
   const totals = [
-    [text.subtotal, document.subtotal],
+    [text.taxExcluded, document.subtotal],
     [text.tax, document.taxTotal],
-    [text.total, document.total],
+    [text.taxIncluded, document.total],
     ...(document.amountPaid !== undefined && document.balanceDue !== undefined
       ? [
           [text.paid, document.amountPaid] as const,
@@ -415,7 +443,7 @@ export async function renderFinancialDocumentPdf(
   });
   cursor = totalsTop - 18;
   for (const [label, amount] of totals) {
-    const font = label === text.total ? bold : regular;
+    const font = label === text.taxIncluded ? bold : regular;
     const amountText = `${document.currency} ${amount.toFixed(2)}`;
     page.drawText(pdfText(label), {
       x: totalsX + 12,
@@ -434,19 +462,60 @@ export async function renderFinancialDocumentPdf(
     cursor -= 24;
   }
 
-  if (document.notes?.trim()) {
-    const noteLines = wrapText(document.notes, pageSize[0] - margin * 2, regular, 9);
-    if (cursor - noteLines.length * 12 < margin + 30) {
-      page = pdf.addPage(pageSize);
-      pages.push(page);
-      cursor = page.getHeight() - margin;
+  const termsLabel =
+    language === "fr" ? "Termes & conditions" :
+    language === "es" ? "Terminos y condiciones" :
+    language === "pt" ? "Termos e condicoes" :
+    "Terms & conditions";
+  const signatureLabel =
+    language === "fr" ? "Signature" :
+    language === "es" ? "Firma" :
+    language === "pt" ? "Assinatura" :
+    "Signature";
+  cursor -= 28;
+  if (cursor - 78 > margin) {
+    const panelGap = 16;
+    const panelWidth = (tableRight - margin - panelGap) / 2;
+    const panelTop = cursor;
+    const panelBottom = cursor - 78;
+    for (const panelX of [margin, margin + panelWidth + panelGap]) {
+      page.drawRectangle({
+        x: panelX,
+        y: panelBottom,
+        width: panelWidth,
+        height: 78,
+        borderColor,
+        borderWidth: 0.75,
+      });
     }
-    writeLine(text.notes, margin, 10, bold);
-    cursor -= 15;
-    for (const line of noteLines) {
-      writeLine(line, margin, 9);
-      cursor -= 12;
+    page.drawText(pdfText(termsLabel), {
+      x: margin + 12,
+      y: panelTop - 18,
+      size: 9,
+      font: bold,
+      color: bodyColor,
+    });
+    if (document.notes?.trim()) {
+      const noteLines = wrapText(document.notes, panelWidth - 24, regular, 8);
+      noteLines.slice(0, 4).forEach((line, index) => {
+        page.drawText(pdfText(line), {
+          x: margin + 12,
+          y: panelTop - 34 - index * 11,
+          size: 8,
+          font: regular,
+          color: mutedColor,
+        });
+      });
     }
+    const signatureX = margin + panelWidth + panelGap;
+    page.drawText(pdfText(signatureLabel), {
+      x: signatureX + 12,
+      y: panelTop - 18,
+      size: 9,
+      font: bold,
+      color: bodyColor,
+    });
+    cursor = panelBottom - 12;
   }
 
   pages.forEach((currentPage, index) => {

@@ -226,10 +226,13 @@ async function pdfResponse(
   const bytes = await renderFinancialDocumentPdf(input);
   const responseBody = new Uint8Array(bytes.byteLength);
   responseBody.set(bytes);
+  const safeNumber = input.number
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || documentId;
   return new NextResponse(responseBody.buffer, {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `attachment; filename="${input.label.toLowerCase()}-${documentId}.pdf"`,
+      "content-disposition": `attachment; filename="${input.label.toLowerCase()}-${safeNumber}.pdf"`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
     },
