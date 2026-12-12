@@ -14,6 +14,7 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
+import { getWorkspaceSettings } from "@/lib/admin/settings";
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -54,6 +55,7 @@ export async function GET(
     financeAccess?.profile ?? (await requireClientProfile());
   const supabase =
     financeAccess?.supabase ?? (await createSupabaseServerClient());
+  const workspaceSettings = await getWorkspaceSettings(supabase);
   const downloadPdf = request.nextUrl.searchParams.get("format") === "pdf";
   if (kind === "quotation") {
     const { data: document, error } = await supabase
@@ -64,7 +66,7 @@ export async function GET(
     if (error) throw error;
     if (!document) return NextResponse.json({ message: "Document not found." }, { status: 404 });
     const [clientResult, itemsResult] = await Promise.all([
-      supabase.from("clients").select("company_name").eq("id", document.client_id).maybeSingle(),
+      supabase.from("clients").select("company_name, legal_name, billing_email, billing_address, country").eq("id", document.client_id).maybeSingle(),
       supabase.from("quotation_items").select("description, quantity, unit_price, line_total").eq("quotation_id", document.id).order("sort_order"),
     ]);
     if (clientResult.error) throw clientResult.error;
@@ -73,6 +75,9 @@ export async function GET(
       label: "Quotation",
       number: document.quotation_number,
       clientName: clientResult.data?.company_name ?? "",
+      clientEmail: clientResult.data?.billing_email,
+      clientAddress: clientResult.data?.billing_address,
+      clientCountry: clientResult.data?.country,
       issueDate: document.issue_date,
       endDate: document.expiry_date,
       endLabel: "Expires",
@@ -82,6 +87,11 @@ export async function GET(
       taxTotal: Number(document.tax_total),
       total: Number(document.total),
       notes: document.notes,
+      issuerName: workspaceSettings.companyName || "Quozira",
+      issuerLegalName: workspaceSettings.legalName,
+      issuerEmail: workspaceSettings.financeEmail || workspaceSettings.billingEmail,
+      issuerPhone: workspaceSettings.phone,
+      issuerAddress: workspaceSettings.address,
       items: itemsResult.data.map((item) => ({
         description: item.description,
         quantity: Number(item.quantity),
@@ -115,7 +125,7 @@ export async function GET(
   if (error) throw error;
   if (!document) return NextResponse.json({ message: "Document not found." }, { status: 404 });
   const [clientResult, itemsResult] = await Promise.all([
-    supabase.from("clients").select("company_name").eq("id", document.client_id).maybeSingle(),
+    supabase.from("clients").select("company_name, legal_name, billing_email, billing_address, country").eq("id", document.client_id).maybeSingle(),
     supabase.from("invoice_items").select("description, quantity, unit_price, line_total").eq("invoice_id", document.id).order("sort_order"),
   ]);
   if (clientResult.error) throw clientResult.error;
@@ -124,6 +134,9 @@ export async function GET(
     label: "Invoice",
     number: document.invoice_number,
     clientName: clientResult.data?.company_name ?? "",
+    clientEmail: clientResult.data?.billing_email,
+    clientAddress: clientResult.data?.billing_address,
+    clientCountry: clientResult.data?.country,
     issueDate: document.issue_date,
     endDate: document.due_date,
     endLabel: "Due",
@@ -137,6 +150,11 @@ export async function GET(
     taxTotal: Number(document.tax_total),
     total: Number(document.total),
     notes: document.notes,
+    issuerName: workspaceSettings.companyName || "Quozira",
+    issuerLegalName: workspaceSettings.legalName,
+    issuerEmail: workspaceSettings.financeEmail || workspaceSettings.billingEmail,
+    issuerPhone: workspaceSettings.phone,
+    issuerAddress: workspaceSettings.address,
     amountPaid: Number(document.amount_paid),
     balanceDue: Number(document.balance_due),
     items: itemsResult.data.map((item) => ({

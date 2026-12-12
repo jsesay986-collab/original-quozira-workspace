@@ -5,17 +5,27 @@ import {
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 export type FinancialDocumentPdfInput = {
   label: "Invoice" | "Quotation";
   number: string;
   clientName: string;
+  clientEmail?: string | null;
+  clientAddress?: string | null;
+  clientCountry?: string | null;
   issueDate: string;
   endDate: string;
   endLabel: "Due" | "Expires";
   status: string;
   currency: string;
   notes: string | null;
+  issuerName?: string | null;
+  issuerLegalName?: string | null;
+  issuerEmail?: string | null;
+  issuerPhone?: string | null;
+  issuerAddress?: string | null;
   subtotal: number;
   taxTotal: number;
   total: number;
@@ -74,6 +84,13 @@ export async function renderFinancialDocumentPdf(
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  let logo;
+  try {
+    const logoBytes = await readFile(path.join(process.cwd(), "public", "quozira-logo.png"));
+    logo = await pdf.embedPng(logoBytes);
+  } catch {
+    logo = undefined;
+  }
   const pages: PDFPage[] = [];
   let page = pdf.addPage(pageSize);
   pages.push(page);
@@ -110,17 +127,76 @@ export async function renderFinancialDocumentPdf(
     cursor -= 12;
   };
 
-  writeLine(document.label, margin, 11, bold, mutedColor);
+  writeLine(document.label, margin, 24, bold);
+  if (logo) {
+    const logoSize = 54;
+    page.drawImage(logo, {
+      x: pageSize[0] - margin - logoSize,
+      y: cursor - 54,
+      width: logoSize,
+      height: logoSize,
+    });
+  }
+  cursor -= 30;
+  writeLine(`${document.label} number`, margin, 9, regular, mutedColor);
+  writeLine(document.number, 150, 10, bold);
+  cursor -= 15;
+  writeLine("Date of issue", margin, 9, regular, mutedColor);
+  writeLine(document.issueDate, 150, 10, regular);
+  cursor -= 15;
+  writeLine(document.endLabel === "Due" ? "Date due" : "Expires", margin, 9, regular, mutedColor);
+  writeLine(document.endDate, 150, 10, regular);
+  cursor -= 15;
+  writeLine("Status", margin, 9, regular, mutedColor);
+  writeLine(document.status, 150, 10, regular);
+
   cursor -= 24;
-  writeLine(`${document.label} ${document.number}`, margin, 22, bold);
-  cursor -= 32;
-  writeLine(document.clientName, margin, 12, bold);
-  cursor -= 19;
-  writeLine(`Issued: ${document.issueDate}`, margin, 10, regular, mutedColor);
-  writeLine(`${document.endLabel}: ${document.endDate}`, 260, 10, regular, mutedColor);
-  cursor -= 16;
-  writeLine(`Status: ${document.status}`, margin, 10, regular, mutedColor);
-  cursor -= 20;
+  writeLine(document.issuerName || "Quozira", margin, 11, bold);
+  let issuerCursor = cursor - 14;
+  for (const line of [
+    document.issuerLegalName,
+    document.issuerAddress,
+    document.issuerPhone,
+    document.issuerEmail,
+  ].filter((value): value is string => Boolean(value?.trim()))) {
+    page.drawText(pdfText(line), {
+      x: margin,
+      y: issuerCursor,
+      size: 9,
+      font: regular,
+      color: bodyColor,
+    });
+    issuerCursor -= 12;
+  }
+
+  const billToX = 340;
+  page.drawText("Bill to", {
+    x: billToX,
+    y: cursor,
+    size: 10,
+    font: bold,
+  });
+  let billCursor = cursor - 14;
+  for (const line of [
+    document.clientName,
+    document.clientAddress,
+    document.clientCountry,
+    document.clientEmail,
+  ].filter((value): value is string => Boolean(value?.trim()))) {
+    page.drawText(pdfText(line), {
+      x: billToX,
+      y: billCursor,
+      size: 9,
+      font: line === document.clientName ? bold : regular,
+      color: bodyColor,
+    });
+    billCursor -= 12;
+  }
+  cursor = Math.min(issuerCursor, billCursor) - 18;
+  if (document.label === "Invoice") {
+    writeLine(`${document.currency} ${document.total.toFixed(2)} total`, margin, 15, bold);
+    cursor -= 24;
+  }
   drawTableHeader();
 
   for (const item of document.items) {
