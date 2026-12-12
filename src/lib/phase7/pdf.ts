@@ -86,7 +86,7 @@ export async function renderFinancialDocumentPdf(
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   let logo;
   try {
-    const logoBytes = await readFile(path.join(process.cwd(), "public", "quozira-logo.png"));
+    const logoBytes = await readFile(path.join(process.cwd(), "public", "quozira-logo-full.png"));
     logo = await pdf.embedPng(logoBytes);
   } catch {
     logo = undefined;
@@ -129,12 +129,13 @@ export async function renderFinancialDocumentPdf(
 
   writeLine(document.label, margin, 24, bold);
   if (logo) {
-    const logoSize = 54;
+    const logoWidth = 180;
+    const logoHeight = 68;
     page.drawImage(logo, {
-      x: pageSize[0] - margin - logoSize,
-      y: cursor - 54,
-      width: logoSize,
-      height: logoSize,
+      x: pageSize[0] - margin - logoWidth,
+      y: cursor - logoHeight,
+      width: logoWidth,
+      height: logoHeight,
     });
   }
   cursor -= 30;
