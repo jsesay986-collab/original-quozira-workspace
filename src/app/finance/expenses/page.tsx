@@ -18,6 +18,7 @@ import {
   type Expense,
   type ExpenseCategory,
 } from "@/lib/finance/data";
+import { Card, PageHeader } from "@/components/ui";
 
 type ExpensesPageProps = PageProps<"/finance/expenses">;
 
@@ -40,13 +41,53 @@ async function ExpensesPageContent({
   const params = await searchParams;
   const { profile, supabase } = await requireFinanceAccess("view");
   const softDeleteEnabled = isFinanceSoftDeleteEnabled();
-  const [expenses, categories, clients, receipts, canEdit] = await Promise.all([
-    getExpenses(supabase),
-    getExpenseCategories(supabase),
-    getFinanceClients(supabase),
-    getReceipts(supabase),
-    userHasFinanceAccess(profile, "full"),
-  ]);
+  const [expensesResult, categoryResult, clientResult, receiptResult, canEdit] =
+    await Promise.all([
+      getExpenses(supabase).then(
+        (data) => ({ data, error: null }),
+        (error: unknown) => ({ data: null, error })
+      ),
+      getExpenseCategories(supabase).then(
+        (data) => ({ data, error: null }),
+        (error: unknown) => ({ data: null, error })
+      ),
+      getFinanceClients(supabase).then(
+        (data) => ({ data, error: null }),
+        (error: unknown) => ({ data: null, error })
+      ),
+      getReceipts(supabase).then(
+        (data) => ({ data, error: null }),
+        (error: unknown) => ({ data: null, error })
+      ),
+      userHasFinanceAccess(profile, "full"),
+    ]);
+
+  if (
+    expensesResult.error ||
+    categoryResult.error ||
+    clientResult.error ||
+    receiptResult.error
+  ) {
+    return (
+      <div className="space-y-7">
+        <PageHeader eyebrow="Finance" title="Company expenses" />
+        <Card className="border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-semibold text-amber-950">
+            Expense data unavailable
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-amber-900">
+            One or more hosted finance tables or permissions could not be read.
+            No expense or receipt was changed.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  const expenses = expensesResult.data ?? [];
+  const categories = categoryResult.data ?? [];
+  const clients = clientResult.data ?? [];
+  const receipts = receiptResult.data ?? [];
   const categoryNames = new Map(
     categories.map((category) => [category.id, category.name])
   );

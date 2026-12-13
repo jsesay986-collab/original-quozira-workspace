@@ -162,9 +162,7 @@ function pdfText(value: string): string {
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, "-")
     .replace(/[\u00a0\u2022]/g, " ")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7e]/g, "?");
+    .replace(/[^\u0020-\u007e\u00a0-\u00ff]/g, "?");
 }
 
 function wrapText(

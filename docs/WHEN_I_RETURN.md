@@ -4,6 +4,9 @@
 
 ### Portal quotation and payment-claim status
 
+- Financial document PDFs provide English, French, Spanish and Portuguese variants.
+- PDF text rendering now preserves Western European accented characters for these four languages.
+
 - Department and recurring billing work is local-only.
 - `/admin/departments` is implemented behind `DEPARTMENTS_ENABLED=false`.
 - `20261213010400_recurring_invoices.sql` is a draft only; no scheduled runner or hosted migration is present.
