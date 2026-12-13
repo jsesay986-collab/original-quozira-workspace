@@ -41,38 +41,9 @@ async function ProjectsContent() {
       .order("updated_at", { ascending: false }),
   ]);
 
-  if (clientsResult.error || detailsResult.error || projectsResult.error) {
-    const failedCodes = [
-      clientsResult.error?.code,
-      detailsResult.error?.code,
-      projectsResult.error?.code,
-    ].filter(Boolean);
-    console.error("Projects page data unavailable", {
-      codes: failedCodes,
-    });
-    return (
-      <div className="space-y-8">
-        <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">
-            Workspace
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
-        </header>
-        <section
-          className="rounded-2xl border border-amber-200 bg-amber-50 p-6"
-          role="alert"
-        >
-          <h2 className="font-semibold text-amber-950">
-            Projects unavailable
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-amber-900">
-            The hosted project tables or project permissions could not be read.
-            No project data was changed.
-          </p>
-        </section>
-      </div>
-    );
-  }
+  if (clientsResult.error) throw clientsResult.error;
+  if (detailsResult.error) throw detailsResult.error;
+  if (projectsResult.error) throw projectsResult.error;
 
   const clientById = new Map(
     clientsResult.data.map((client) => [client.id, client.company_name])
@@ -129,7 +100,11 @@ async function ProjectsContent() {
           <ul className="space-y-3">
             {projectsResult.data.map((project) => {
               const clientName = clientById.get(project.client_id);
-              if (!clientName) return null;
+              if (!clientName) {
+                throw new Error(
+                  "A visible project has no visible client company."
+                );
+              }
 
               return (
                 <li

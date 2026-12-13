@@ -2,8 +2,7 @@
 
 ## Status
 
-Approved on 2026-12-13 for financial documents: English, French, Spanish and Portuguese.
-This decision currently applies to quotation and invoice PDF output.
+Decision pending. No language or internationalisation implementation has been selected.
 
 ## Question
 
