@@ -51,7 +51,7 @@ async function PortalInvoicesContent({
       .order("issue_date", { ascending: false }),
     supabase
       .from("invoice_payment_claims")
-      .select("id, invoice_id, amount, currency, transaction_reference, status, review_note, created_at")
+      .select("id, invoice_id, amount, currency, payment_method, payment_date, transaction_reference, status, review_note, created_at")
       .eq("client_id", membership.client_id)
       .order("created_at", { ascending: false }),
   ]);

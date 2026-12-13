@@ -86,6 +86,43 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      departments: {
+        Row: {
+          id: string;
+          name: string;
+          address: string;
+          audience: "client_facing" | "internal" | "public";
+          is_restricted: boolean;
+          description: string | null;
+          active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          address: string;
+          audience: "client_facing" | "internal" | "public";
+          is_restricted?: boolean;
+          description?: string | null;
+          active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          address?: string;
+          audience?: "client_facing" | "internal" | "public";
+          is_restricted?: boolean;
+          description?: string | null;
+          active?: boolean;
+          created_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -1406,6 +1443,7 @@ export type Database = {
         Row: {
           id: string; invoice_id: string; client_id: string; submitted_by: string;
           amount: number; currency: string; payment_method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          payment_date: string;
           transaction_reference: string; note: string | null; status: "pending" | "approved" | "rejected";
           reviewed_by: string | null; reviewed_at: string | null; review_note: string | null;
           created_at: string; updated_at: string;
@@ -1413,12 +1451,14 @@ export type Database = {
         Insert: {
           id?: string; invoice_id: string; client_id: string; submitted_by: string;
           amount: number; currency?: string; payment_method: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          payment_date: string;
           transaction_reference: string; note?: string | null; status?: "pending" | "approved" | "rejected";
           reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string | null;
           created_at?: string; updated_at?: string;
         };
         Update: {
           amount?: number; currency?: string; payment_method?: "bank_transfer" | "card" | "mobile_money" | "cash" | "other";
+          payment_date?: string;
           transaction_reference?: string; note?: string | null; status?: "pending" | "approved" | "rejected";
           reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string | null;
           updated_at?: string;
@@ -1686,6 +1726,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_starter_departments: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       review_invoice_payment_claim: {
         Args: {
           target_claim_id: string;

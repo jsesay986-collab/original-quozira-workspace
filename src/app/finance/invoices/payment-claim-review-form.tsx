@@ -13,6 +13,7 @@ export function PaymentClaimReviewForm({
   amount,
   currency,
   paymentMethod,
+  paymentDate,
   transactionReference,
   note,
   attachmentHref,
@@ -23,6 +24,7 @@ export function PaymentClaimReviewForm({
   amount: number;
   currency: string;
   paymentMethod: string;
+  paymentDate: string;
   transactionReference: string;
   note: string | null;
   attachmentHref: string | null;
@@ -34,7 +36,7 @@ export function PaymentClaimReviewForm({
       <div>
         <p className="font-semibold">{clientName} · {invoiceNumber}</p>
         <p className="mt-1 text-sm text-zinc-600">
-          {currency} {amount.toFixed(2)} · {paymentMethod.replaceAll("_", " ")} · {transactionReference}
+          {currency} {amount.toFixed(2)} · Paid {paymentDate} · {paymentMethod.replaceAll("_", " ")} · {transactionReference}
         </p>
         {note && <p className="mt-1 text-sm text-zinc-600">Note: {note}</p>}
         {attachmentHref && (

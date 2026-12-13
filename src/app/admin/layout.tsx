@@ -14,6 +14,7 @@ import {
 } from "@/lib/phase5/availability";
 import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
+import { isDepartmentsEnabled } from "@/lib/departments/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutWorkspaceUser } from "./actions";
 
@@ -179,6 +180,19 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       });
     }
     navGroups.push({ label: "Documents & reports", items: documentItems });
+  }
+
+  if (isDepartmentsEnabled() && canManageWorkspace) {
+    navGroups.push({
+      label: "Desk",
+      items: [
+        {
+          href: "/admin/departments",
+          label: "Departments",
+          icon: "building",
+        },
+      ],
+    });
   }
 
   if (canManageWorkspace) {

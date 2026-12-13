@@ -81,7 +81,7 @@ export async function createInvoice(
       invoice_number: invoiceNumber,
       quotation_id: quotationId?.data ?? null,
       client_id: clientId.data,
-      status: "draft",
+      status: "sent",
       issue_date: issueDate.data,
       due_date: dueDate.data,
       currency: "USD",
@@ -132,6 +132,7 @@ export async function createInvoice(
   );
 
   revalidatePath("/finance/invoices");
+  revalidatePath("/portal/invoices");
   return {
     message: `Invoice ${invoice.invoice_number} created.`,
     success: true,

@@ -147,6 +147,11 @@ async function ClientPortal({ children }: { children: ReactNode }) {
       label: "Billing",
       items: [
         {
+          href: "/portal/quotations",
+          label: "Quotations",
+          icon: "clipboard",
+        },
+        {
           href: "/portal/invoices",
           label: "Invoices",
           icon: "receipt",

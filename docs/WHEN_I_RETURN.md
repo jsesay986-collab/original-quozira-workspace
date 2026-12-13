@@ -2,6 +2,32 @@
 
 ## Current status (supersedes older checklist entries below)
 
+### Portal quotation and payment-claim status
+
+- Department and recurring billing work is local-only.
+- `/admin/departments` is implemented behind `DEPARTMENTS_ENABLED=false`.
+- `20261213010400_recurring_invoices.sql` is a draft only; no scheduled runner or hosted migration is present.
+
+- `/portal/quotations` and the Portal Billing quotation navigation are implemented locally behind `PHASE7_ENABLED`.
+- Create actions now use `sent` rather than `draft` for newly saved quotations and invoices, making them available to the owning client company through RLS.
+- The client payment claim form now collects payment date, method and transaction/reference number.
+- A draft additive migration at `20261213010300_portal_documents_and_payment_date.sql` adds the payment date, client quotation RLS, and approval handling that uses the submitted date.
+- This migration is not applied. Lint and standalone TypeScript pass; production build passed and generated `/portal/quotations`.
+
+### Departments and Routing — local draft, stop S1
+
+- The addendum was saved unchanged to `docs/DEPARTMENTS_PLAN.md`.
+- `DEPARTMENTS_ENABLED=false` was added to `.env.example` and the server-only helper is `src/lib/departments/availability.ts`.
+- Draft migrations are:
+  - `supabase/migrations/20261213010000_departments_routing.sql`
+  - `supabase/migrations/20261213010100_departments_ticket_security.sql`
+  - `supabase/migrations/20261213010200_departments_attachment_private.sql`
+- The rollback-only test is `supabase/tests/departments_routing_security_local.sql`; run it with `npm run test:departments:local`.
+- Local PGlite validation passed 12/12 assertions.
+- No hosted migration was applied, no hosted object was changed, no email provider was connected, no mailbox credential was stored, and no website repository or website-chat project was touched.
+- The Zoho planning map is `docs/ZOHO_MAILBOX_MAP.md`.
+- Keep `DEPARTMENTS_ENABLED=false` until the migration drafts, test and hosted verification are approved under S1.
+
 On 2026-12-09, after the owner's approval, the Phase 4 schema/RLS and catalogue-visibility SQL were applied to the configured hosted Supabase project. Read-only checks confirmed all seven Phase 4 tables have RLS, 21 policies and 14 triggers exist, and the core RPCs are present. The isolated local Phase 4 test passed 27/27 assertions. `PHASE4_ENABLED=true` is set in local `.env.local`; `.env.example` and deployment flags remain off. Authenticated hosted workflows remain unverified. Do not rerun the non-idempotent Phase 4 base migration; the project has no Supabase CLI migration ledger, so reconcile tracking before any future `db push`.
 
 The remaining finance/profile SQL described below is still draft guidance and was not applied as part of the Phase 4 work. The Phase 4 instructions later in this historical checklist that say to keep its flag off or that its migration is unapplied are superseded by this status. Do not submit credentials or run draft SQL without reviewing the current project state.

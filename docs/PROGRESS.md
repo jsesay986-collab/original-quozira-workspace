@@ -2,6 +2,37 @@
 
 ## Current phase
 
+### Department and recurring billing local drafts
+
+- A flag-gated `/admin/departments` administration page now lists department reference data and exposes the AAL2 Super Administrator-only starter action.
+- The starter action calls `create_starter_departments()` in the signed-in Supabase session; it skips existing names case-insensitively.
+- Automatic recurring invoice infrastructure is drafted with schedules, line items and run history.
+- The recurring migration drafts automatic `sent` invoices and uses a service-role-only generation RPC. The scheduled runner itself is not added.
+- No recurring migration or department migration has been applied to a hosted project.
+
+### Portal quotations and invoice payment claims
+
+- Quotations now have a client-portal view behind `PHASE7_ENABLED`.
+- Saving a quotation or invoice locally now sets the issued status to `sent`, so it is eligible to appear in the matching client portal.
+- Clients submit an amount, payment date, payment method and transaction/reference number for Finance review.
+- Super Administrators and accountants with full finance access can approve or reject claims.
+- Approval records the submitted payment date as `payments_received.received_on`, updates invoice balance and status, and creates an audit event.
+- An additive migration draft is stored at `supabase/migrations/20261213010300_portal_documents_and_payment_date.sql`; it has not been applied or hosted-tested.
+
+### Desk — Departments and Routing addendum (Version 1, local draft)
+
+- [ ] `DEPARTMENTS_ENABLED` local draft flag and server-only availability helper
+- [ ] Department, membership, canned-reply and transfer migration drafts
+- [ ] Additive ticket department/visibility migration draft
+- [ ] Private department attachment migration draft
+- [ ] Zoho mailbox planning map
+- [ ] Rollback-only PGlite security test
+- [ ] Hosted SQL review and S1 approval
+- [ ] Local portal/staff Desk UI
+- [ ] Realtime unread counts and Supabase RLS workflow verification
+
+The department draft was added locally behind `DEPARTMENTS_ENABLED=false`. It includes all 34 named departments in the starter RPC data, restricted defaults for Legal, Board, Corporate Secretariat, Office of the President, Chief Executive Office, Human Resources, Finance, Accounting, Data Protection and Security, and explicit membership tables. No starter department SQL seed is run; creation is performed by an AAL2 Super Administrator through `create_starter_departments()`. No migration has been applied and no hosted or website project was touched.
+
 Phase 4: Services, subscriptions, projects, tasks, time entries and work requests — **schema applied to the configured hosted Supabase project and enabled in the local app (2026-12-09).** The owner explicitly approved applying and enabling Phase 4. Read-only checks confirmed all seven Phase 4 tables have RLS, 21 policies and 14 triggers exist, and the core usage/rate/conversion RPCs are present. The owner has postponed remaining authenticated staff/client workflow tests; no hosted test fixtures were added. `PHASE4_ENABLED=true` is set only in local `.env.local`; `.env.example` remains off by default and no deployment environment flag was changed. The SQL Editor applied the Phase 4 schema and catalogue-visibility SQL; the project has no `supabase_migrations.schema_migrations` ledger, so reconcile migration tracking before any future CLI `db push`.
 
 Phase 5: **Support-ticket client/staff screens and server actions are implemented locally, and the base ticket schema has been applied to the configured hosted Supabase project on 2026-12-10 after owner approval.** The app includes ticket submission/replies, separate list/detail pages, staff status/priority triage, administrator assignment to active staff assigned to the ticket's client, client-visible comments, internal staff notes, status history, and open-ticket dashboard counts. Read-only verification confirmed all three base ticket tables have RLS, six policies and four triggers exist, and the expected functions exist. The SQL Editor used a manually condensed equivalent of the checked-in base migration rather than a byte-for-byte execution; compare hosted definitions against the migration before claiming exact parity. `PHASE5_ENABLED=true` is set only in local `.env.local`; `.env.example` and deployment flags remain off. Private ticket attachment upload/download code and its additive migration are implemented locally. The owner approved applying the attachment migration, but the Supabase dashboard requires sign-in and no authenticated CLI or database connection is available here, so it remains unapplied and `PHASE5_ATTACHMENTS_ENABLED=false`. A client Messages page reads/replies to existing website chat conversations from the separate chat project, matched to a confirmed account email. An administrator-only Workspace chat inbox now reads and replies to waiting/human-handled conversations. Both surfaces remain gated off by `PHASE5_MESSAGES_ENABLED=false` and unavailable server-only chat credentials. The new inbox has no real-time updates, agent assignment or presence; the existing support-agent chat inbox remains in the separate integration project. The SQL Editor project has no `supabase_migrations.schema_migrations` ledger; reconcile migration tracking before any future CLI `db push` and do not rerun the non-idempotent base ticket migration. No workflow tests were run and no sample tickets were created at the owner's request.

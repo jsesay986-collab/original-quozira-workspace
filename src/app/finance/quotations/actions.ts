@@ -74,7 +74,7 @@ export async function createQuotation(
     .insert({
       quotation_number: quotationNumber,
       client_id: clientId.data,
-      status: "draft",
+      status: "sent",
       issue_date: issueDate.data,
       expiry_date: expiryDate.data,
       currency: "USD",
@@ -123,6 +123,7 @@ export async function createQuotation(
   );
 
   revalidatePath("/finance/quotations");
+  revalidatePath("/portal/quotations");
   return {
     message: `Quotation ${quotation.quotation_number} created.`,
     success: true,
