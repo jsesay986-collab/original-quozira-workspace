@@ -42,16 +42,6 @@ export function InvoiceClaimForm({
           <option value="other">Other</option>
         </select>
       </label>
-      <label className="space-y-1 text-sm">
-        <span>Payment date</span>
-        <input
-          className="min-h-11 w-full rounded-lg border border-zinc-300 px-3"
-          max={new Date().toISOString().slice(0, 10)}
-          name="paymentDate"
-          required
-          type="date"
-        />
-      </label>
       <label className="space-y-1 text-sm md:col-span-2">
         <span>Transaction/reference number</span>
         <input

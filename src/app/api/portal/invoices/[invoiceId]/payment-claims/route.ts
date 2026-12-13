@@ -125,13 +125,11 @@ export async function POST(
       "cash",
       "other",
     ]),
-    paymentDate: z.iso.date(),
     transactionReference: z.string().trim().min(1).max(300),
     note: z.string().trim().max(5000).transform((value) => value || null),
   }).safeParse({
     amount: formData.get("amount"),
     paymentMethod: formData.get("paymentMethod"),
-    paymentDate: formData.get("paymentDate"),
     transactionReference: formData.get("transactionReference"),
     note: formData.get("note"),
   });
@@ -142,9 +140,6 @@ export async function POST(
     );
   }
 
-  if (parsed.data.paymentDate > new Date().toISOString().slice(0, 10)) {
-    return redirectToInvoices(request, "The payment date cannot be in the future.");
-  }
 
   const fileValue = formData.get("receipt");
   let proof: {
@@ -216,7 +211,6 @@ export async function POST(
       amount: parsed.data.amount,
       currency: invoice.currency,
       payment_method: parsed.data.paymentMethod,
-      payment_date: parsed.data.paymentDate,
       transaction_reference: parsed.data.transactionReference,
       note: parsed.data.note,
       status: "pending",

@@ -43,7 +43,7 @@ async function InvoicesContent() {
     canCreate
       ? supabase
           .from("invoice_payment_claims")
-          .select("id, invoice_id, client_id, amount, currency, payment_method, payment_date, transaction_reference, note, status, created_at")
+          .select("id, invoice_id, client_id, amount, currency, payment_method, transaction_reference, note, status, created_at")
           .order("created_at", { ascending: false })
           .limit(100)
       : Promise.resolve({ data: [], error: null }),
@@ -132,7 +132,6 @@ async function InvoicesContent() {
                   key={claim.id}
                   note={claim.note}
                   paymentMethod={claim.payment_method}
-                  paymentDate={claim.payment_date}
                   transactionReference={claim.transaction_reference}
                   attachmentHref={
                     attachmentByClaimId.has(claim.id)
