@@ -84,7 +84,8 @@ export async function createPayment(formData: FormData) {
   const { error } = await supabase.from("payments_received").insert(parsed.data);
 
   if (error) {
-    throw error;
+    console.error("Payment insert failed", { code: error.code });
+    returnTo("/finance/payments", "The payment could not be saved.", "error");
   }
 
   revalidatePath("/finance");
@@ -113,7 +114,8 @@ export async function updatePayment(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    throw error;
+    console.error("Payment update failed", { code: error.code });
+    returnTo("/finance/payments", "The payment could not be updated.", "error");
   }
 
   if (!data) {
@@ -272,7 +274,12 @@ export async function createExpenseCategory(formData: FormData) {
     .insert(parsed.data);
 
   if (error) {
-    throw error;
+    console.error("Expense category insert failed", { code: error.code });
+    returnTo(
+      "/finance/categories",
+      "The category could not be saved. The hosted database rejected the request.",
+      "error"
+    );
   }
 
   revalidatePath("/finance/categories");
@@ -302,7 +309,12 @@ export async function updateExpenseCategory(formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    throw error;
+    console.error("Expense category update failed", { code: error.code });
+    returnTo(
+      "/finance/categories",
+      "The category could not be updated. The hosted database rejected the request.",
+      "error"
+    );
   }
 
   if (!data) {
@@ -348,7 +360,14 @@ export async function createStarterExpenseCategories() {
     .select("name");
 
   if (lookupError) {
-    throw lookupError;
+    console.error("Starter expense category lookup failed", {
+      code: lookupError.code,
+    });
+    returnTo(
+      "/finance/categories",
+      "Starter categories could not be checked. The hosted finance migration or permission may be unavailable.",
+      "error"
+    );
   }
 
   const existingNames = new Set(
@@ -371,7 +390,14 @@ export async function createStarterExpenseCategories() {
     .insert(missingCategories);
 
   if (error) {
-    throw error;
+    console.error("Starter expense category insert failed", {
+      code: error.code,
+    });
+    returnTo(
+      "/finance/categories",
+      "Starter categories could not be created because the hosted database rejected the request.",
+      "error"
+    );
   }
 
   revalidatePath("/finance/categories");

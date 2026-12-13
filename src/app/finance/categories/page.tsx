@@ -4,7 +4,6 @@ import {
   updateExpenseCategory,
 } from "@/app/finance/actions";
 import { requireFinanceAccess, userHasFinanceAccess } from "@/lib/finance/access";
-import { getExpenseCategories } from "@/lib/finance/data";
 import { Card, EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 
 type CategoriesPageProps = PageProps<"/finance/categories">;
@@ -14,10 +13,35 @@ export default async function CategoriesPage({
 }: CategoriesPageProps) {
   const params = await searchParams;
   const { profile, supabase } = await requireFinanceAccess("view");
-  const [categories, canEdit] = await Promise.all([
-    getExpenseCategories(supabase),
+  const [categoryResult, canEdit] = await Promise.all([
+    supabase
+      .from("expense_categories")
+      .select("*")
+      .order("name"),
     userHasFinanceAccess(profile, "full"),
   ]);
+
+  if (categoryResult.error) {
+    console.error("Expense category list failed", {
+      code: categoryResult.error.code,
+    });
+    return (
+      <div className="space-y-7">
+        <PageHeader eyebrow="Finance" title="Expense categories" />
+        <Card className="border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-semibold text-amber-950">
+            Categories unavailable
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-amber-900">
+            The hosted expense-category table or finance permission could not
+            be read. No category list is shown until the database state is verified.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  const categories = categoryResult.data;
 
   return (
     <div className="space-y-8">

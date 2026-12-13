@@ -73,7 +73,13 @@ export async function createInvoice(
       target_prefix: prefix ?? null,
     }
   );
-  if (numberError) throw numberError;
+  if (numberError) {
+    console.error("Invoice number generation failed", { code: numberError.code });
+    return {
+      message:
+        "The invoice could not be created. The hosted finance migration or permission may not be available.",
+    };
+  }
 
   const { data: invoice, error: invoiceError } = await supabase
     .from("invoices")
@@ -98,7 +104,13 @@ export async function createInvoice(
     })
     .select("id, invoice_number")
     .single();
-  if (invoiceError) throw invoiceError;
+  if (invoiceError) {
+    console.error("Invoice insert failed", { code: invoiceError.code });
+    return {
+      message:
+        "The invoice could not be saved. The hosted invoice table or permission may not be available.",
+    };
+  }
 
   const { error: itemsError } = await supabase
     .from("invoice_items")
@@ -112,7 +124,13 @@ export async function createInvoice(
         sort_order: index,
       }))
     );
-  if (itemsError) throw itemsError;
+  if (itemsError) {
+    console.error("Invoice lines insert failed", { code: itemsError.code });
+    return {
+      message:
+        "The invoice was created but its lines could not be saved. Stop and check the hosted migration state.",
+    };
+  }
 
   await recordAuditEvent(
     supabase,

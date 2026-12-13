@@ -67,7 +67,15 @@ export async function createQuotation(
       target_prefix: prefix ?? null,
     }
   );
-  if (numberError) throw numberError;
+  if (numberError) {
+    console.error("Quotation number generation failed", {
+      code: numberError.code,
+    });
+    return {
+      message:
+        "The quotation could not be created. The hosted finance migration or finance permission may not be available.",
+    };
+  }
 
   const { data: quotation, error: quotationError } = await supabase
     .from("quotations")
@@ -90,7 +98,13 @@ export async function createQuotation(
     .select("id, quotation_number")
     .single();
 
-  if (quotationError) throw quotationError;
+  if (quotationError) {
+    console.error("Quotation insert failed", { code: quotationError.code });
+    return {
+      message:
+        "The quotation could not be saved. The hosted quotation table or permission may not be available.",
+    };
+  }
 
   const { error: itemsError } = await supabase
     .from("quotation_items")
@@ -104,7 +118,13 @@ export async function createQuotation(
         sort_order: index,
       }))
     );
-  if (itemsError) throw itemsError;
+  if (itemsError) {
+    console.error("Quotation lines insert failed", { code: itemsError.code });
+    return {
+      message:
+        "The quotation was created but its lines could not be saved. Stop and check the hosted migration state.",
+    };
+  }
 
   await recordAuditEvent(
     supabase,

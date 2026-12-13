@@ -42,14 +42,26 @@ async function QuotationsContent() {
       </div>
     );
   }
-  if (clientResult.error) throw clientResult.error;
+  if (clientResult.error) {
+    return (
+      <div className="space-y-7">
+        <PageHeader eyebrow="Finance" title="Quotations" />
+        <Card className="border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-semibold text-amber-950">Client data unavailable</h2>
+          <p className="mt-2 text-sm leading-6 text-amber-900">
+            The client list could not be loaded. No quotation was created.
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-7">
       <PageHeader
         eyebrow="Finance"
         title="Quotations"
-        description="Draft and track client quotations. Sending, acceptance, and e-signature require separate approval."
+        description="Create and track client quotations. A saved quotation is sent to the client workspace."
       />
       <QuotationCreateForm
         canCreate={(await requireFinanceAccess("full")).profile.role !== "client"}
