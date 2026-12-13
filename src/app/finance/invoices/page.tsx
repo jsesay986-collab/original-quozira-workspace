@@ -61,9 +61,27 @@ async function InvoicesContent() {
       </div>
     );
   }
-  if (clientResult.error) throw clientResult.error;
-  if (quotationResult.error) throw quotationResult.error;
-  if (claimResult.error) throw claimResult.error;
+  if (clientResult.error || quotationResult.error || claimResult.error) {
+    console.error("Invoice support data unavailable", {
+      clientCode: clientResult.error?.code,
+      quotationCode: quotationResult.error?.code,
+      claimCode: claimResult.error?.code,
+    });
+    return (
+      <div className="space-y-7">
+        <PageHeader eyebrow="Finance" title="Invoices" />
+        <Card className="border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-semibold text-amber-950">
+            Invoice data unavailable
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-amber-900">
+            The hosted client, quotation or payment-claim migration could not be
+            read. No invoice or payment claim was changed.
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   const pendingClaims = claimResult.data.filter(
     (claim) => claim.status === "pending"
@@ -80,7 +98,11 @@ async function InvoicesContent() {
             pendingClaims.map((claim) => claim.id)
           )
       : null;
-  if (attachmentsResult?.error) throw attachmentsResult.error;
+  if (attachmentsResult?.error) {
+    console.error("Invoice payment proof list unavailable", {
+      code: attachmentsResult.error.code,
+    });
+  }
   const attachmentByClaimId = new Map(
     (attachmentsResult?.data ?? [])
       .filter((attachment) => attachment.upload_status === "ready")

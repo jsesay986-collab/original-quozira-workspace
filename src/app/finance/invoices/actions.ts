@@ -193,7 +193,13 @@ export async function updateInvoiceStatus(
     .eq("id", invoiceId.data)
     .select("id, invoice_number, status")
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    console.error("Invoice status update failed", { code: error.code });
+    return {
+      message:
+        "The invoice status could not be updated. The hosted invoice migration or permission may not be available.",
+    };
+  }
   if (!updated) return { message: "The invoice could not be found." };
 
   await recordAuditEvent(
@@ -240,7 +246,13 @@ export async function reviewInvoicePaymentClaim(
       target_review_note: reviewNote ?? null,
     }
   );
-  if (error) throw error;
+  if (error) {
+    console.error("Payment claim review failed", { code: error.code });
+    return {
+      message:
+        "The payment claim could not be reviewed. The hosted claim migration or permission may not be available.",
+    };
+  }
   if (result === "not_found") {
     return { message: "The payment claim could not be found." };
   }
