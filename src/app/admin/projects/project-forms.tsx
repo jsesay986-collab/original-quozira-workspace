@@ -24,9 +24,15 @@ import {
   endProjectMember,
   updateProject,
   updateTask,
+  createProjectMilestone,
+  createTaskChecklistItem,
+  toggleTaskChecklistItem,
+  createTaskDependency,
+  createTaskComment,
   type ProjectActionState,
   type ProjectMemberActionState,
   type TaskActionState,
+  type ProjectExtensionActionState,
 } from "./actions";
 
 type ClientOption = { id: string; companyName: string };
@@ -46,6 +52,10 @@ type ProjectRecord = {
   dueDate: string | null;
   clientVisible: boolean;
   progressPercent: number;
+  projectCode: string | null;
+  budgetTotal: number | null;
+  revenueExpected: number | null;
+  costIncurred: number;
 };
 type TaskRecord = {
   id: string;
@@ -56,6 +66,8 @@ type TaskRecord = {
   assigneeId: string | null;
   dueDate: string | null;
   clientVisible: boolean;
+  recurrenceRule: "daily" | "weekly" | "monthly" | null;
+  recurrenceEndDate: string | null;
 };
 type ProjectMemberRecord = {
   id: string;
@@ -163,6 +175,48 @@ export function ProjectForm({
           defaultValue={String(project?.progressPercent ?? 0)}
           type="number"
         />
+        {project && (
+          <TextField
+            id={`${prefix}-code`}
+            label="Project code"
+            maxLength={50}
+            name="projectCode"
+            defaultValue={project.projectCode ?? ""}
+          />
+        )}
+        {project && (
+          <TextField
+            id={`${prefix}-budget`}
+            label="Budget total"
+            min="0"
+            name="budgetTotal"
+            step="0.01"
+            type="number"
+            defaultValue={project.budgetTotal === null ? "" : String(project.budgetTotal)}
+          />
+        )}
+        {project && (
+          <TextField
+            id={`${prefix}-revenue`}
+            label="Revenue expected"
+            min="0"
+            name="revenueExpected"
+            step="0.01"
+            type="number"
+            defaultValue={project.revenueExpected === null ? "" : String(project.revenueExpected)}
+          />
+        )}
+        {project && (
+          <TextField
+            id={`${prefix}-cost`}
+            label="Cost incurred"
+            min="0"
+            name="costIncurred"
+            step="0.01"
+            type="number"
+            defaultValue={String(project.costIncurred)}
+          />
+        )}
         <TextField
           error={state.errors?.startDate}
           id={`${prefix}-start`}
@@ -294,6 +348,196 @@ export function ProjectMemberEndForm({
   );
 }
 
+export function MilestoneForm({ projectId }: { projectId: string }) {
+  const [state, action, pending] = useActionState(
+    createProjectMilestone,
+    {} as ProjectExtensionActionState
+  );
+
+  return (
+    <form action={action} className="space-y-3">
+      <input name="projectId" type="hidden" value={projectId} />
+      <TextField
+        id={`milestone-${projectId}-name`}
+        label="Milestone name"
+        name="name"
+        maxLength={200}
+        required
+        defaultValue=""
+      />
+      <TextField
+        id={`milestone-${projectId}-due`}
+        label="Due date"
+        name="dueDate"
+        type="date"
+        defaultValue=""
+      />
+      <TextAreaField
+        id={`milestone-${projectId}-description`}
+        label="Description"
+        name="description"
+        maxLength={8000}
+        defaultValue=""
+      />
+      <FormFeedback message={state.message} success={state.success} />
+      <button
+        className="min-h-10 rounded-lg border border-zinc-300 px-4 text-sm font-medium"
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? "Adding..." : "Add milestone"}
+      </button>
+    </form>
+  );
+}
+
+export function TaskChecklistForm({
+  taskId,
+  projectId,
+}: {
+  taskId: string;
+  projectId: string;
+}) {
+  const [state, action, pending] = useActionState(
+    createTaskChecklistItem,
+    {} as ProjectExtensionActionState
+  );
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <input name="taskId" type="hidden" value={taskId} />
+      <input name="projectId" type="hidden" value={projectId} />
+      <TextField
+        id={`checklist-${taskId}-title`}
+        label="Checklist item"
+        name="title"
+        maxLength={200}
+        required
+        defaultValue=""
+      />
+      <FormFeedback message={state.message} success={state.success} />
+      <button
+        className="min-h-10 rounded-lg border border-zinc-300 px-4 text-sm font-medium"
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? "Adding..." : "Add"}
+      </button>
+    </form>
+  );
+}
+
+export function TaskChecklistToggleForm({
+  itemId,
+  projectId,
+  title,
+  completed,
+}: {
+  itemId: string;
+  projectId: string;
+  title: string;
+  completed: boolean;
+}) {
+  const [state, action, pending] = useActionState(
+    toggleTaskChecklistItem,
+    {} as ProjectExtensionActionState
+  );
+  return (
+    <form action={action} className="flex items-center gap-2">
+      <input name="itemId" type="hidden" value={itemId} />
+      <input name="projectId" type="hidden" value={projectId} />
+      <input
+        aria-label={title}
+        name="completed"
+        type="checkbox"
+        defaultChecked={completed}
+        disabled={pending}
+        onChange={(event) => event.currentTarget.form?.requestSubmit()}
+      />
+      <span className="text-sm">{title}</span>
+      {state.message && (
+        <span className="text-xs text-zinc-500" role="status">
+          {state.message}
+        </span>
+      )}
+    </form>
+  );
+}
+
+export function TaskDependencyForm({
+  projectId,
+  taskId,
+  tasks,
+}: {
+  projectId: string;
+  taskId: string;
+  tasks: Array<{ id: string; title: string }>;
+}) {
+  const [state, action, pending] = useActionState(
+    createTaskDependency,
+    {} as ProjectExtensionActionState
+  );
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <input name="projectId" type="hidden" value={projectId} />
+      <input name="taskId" type="hidden" value={taskId} />
+      <SelectField
+        id={`dependency-${taskId}`}
+        label="Depends on"
+        name="dependsOnTaskId"
+        options={tasks
+          .filter((task) => task.id !== taskId)
+          .map((task) => ({ id: task.id, label: task.title }))}
+      />
+      <FormFeedback message={state.message} success={state.success} />
+      <button
+        className="min-h-10 rounded-lg border border-zinc-300 px-4 text-sm font-medium"
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? "Adding..." : "Add dependency"}
+      </button>
+    </form>
+  );
+}
+
+export function TaskCommentForm({
+  projectId,
+  taskId,
+}: {
+  projectId: string;
+  taskId: string;
+}) {
+  const [state, action, pending] = useActionState(
+    createTaskComment,
+    {} as ProjectExtensionActionState
+  );
+  return (
+    <form action={action} className="space-y-3">
+      <input name="projectId" type="hidden" value={projectId} />
+      <input name="taskId" type="hidden" value={taskId} />
+      <TextAreaField
+        id={`comment-${taskId}-body`}
+        label="Comment"
+        name="body"
+        maxLength={8000}
+        defaultValue=""
+      />
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input name="clientVisible" type="checkbox" />
+        Visible to the client
+      </label>
+      <FormFeedback message={state.message} success={state.success} />
+      <button
+        className="min-h-10 rounded-lg border border-zinc-300 px-4 text-sm font-medium"
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? "Adding..." : "Add comment"}
+      </button>
+    </form>
+  );
+}
+
 export function TaskForm({
   members,
   projectId,
@@ -371,6 +615,24 @@ export function TaskForm({
           name="dueDate"
           type="date"
           defaultValue={task?.dueDate ?? ""}
+        />
+        <SelectField
+          id={`${prefix}-recurrence`}
+          label="Recurrence"
+          name="recurrenceRule"
+          options={[
+            { id: "daily", label: "Daily" },
+            { id: "weekly", label: "Weekly" },
+            { id: "monthly", label: "Monthly" },
+          ]}
+          defaultValue={task?.recurrenceRule ?? ""}
+        />
+        <TextField
+          id={`${prefix}-recurrence-end`}
+          label="Recurrence end date"
+          name="recurrenceEndDate"
+          type="date"
+          defaultValue={task?.recurrenceEndDate ?? ""}
         />
       </div>
 
@@ -460,7 +722,9 @@ function SelectField({
     | "managerId"
     | "userId"
     | "priority"
-    | "assigneeId";
+    | "assigneeId"
+    | "recurrenceRule"
+    | "dependsOnTaskId";
   options: { id: string; label: string }[];
   required?: boolean;
 }) {
@@ -562,7 +826,7 @@ function TextAreaField({
   id: string;
   label: string;
   maxLength: number;
-  name: "description";
+  name: "description" | "body";
 }) {
   return (
     <div className="space-y-2">

@@ -14,6 +14,11 @@ import {
   ProjectMemberEndForm,
   ProjectMemberForm,
   TaskForm,
+  MilestoneForm,
+  TaskChecklistForm,
+  TaskChecklistToggleForm,
+  TaskDependencyForm,
+  TaskCommentForm,
 } from "../project-forms";
 
 export const instant = false;
@@ -51,7 +56,7 @@ async function ProjectContent({
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .select(
-      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
+      "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent, project_code, budget_total, revenue_expected, cost_incurred"
     )
     .eq("id", projectId)
     .maybeSingle();
@@ -66,12 +71,12 @@ async function ProjectContent({
 
   if (permissionError) throw permissionError;
 
-  const [tasksResult, companyResult, staffResult, membersResult] =
+  const [tasksResult, companyResult, staffResult, membersResult, milestonesResult] =
     await Promise.all([
       supabase
         .from("tasks")
         .select(
-          "id, project_id, title, description, status, priority, assignee_id, due_date, client_visible"
+          "id, project_id, title, description, status, priority, assignee_id, due_date, client_visible, recurrence_rule, recurrence_end_date"
         )
         .eq("project_id", project.id)
         .order("due_date", { ascending: true }),
@@ -92,13 +97,47 @@ async function ProjectContent({
             .eq("project_id", project.id)
             .order("created_at", { ascending: true })
         : Promise.resolve({ data: [], error: null }),
+      supabase
+        .from("project_milestones")
+        .select("id,name,description,due_date,status")
+        .eq("project_id", project.id)
+        .order("due_date", { ascending: true }),
     ]);
 
   if (tasksResult.error) throw tasksResult.error;
   if (companyResult.error) throw companyResult.error;
   if (staffResult.error) throw staffResult.error;
   if (membersResult.error) throw membersResult.error;
+  if (milestonesResult.error) throw milestonesResult.error;
   if (!companyResult.data) notFound();
+
+  const taskIds = tasksResult.data.map((task) => task.id);
+  const [checklistsResult, dependenciesResult, commentsResult] =
+    taskIds.length === 0
+      ? [
+          { data: [], error: null },
+          { data: [], error: null },
+          { data: [], error: null },
+        ]
+      : await Promise.all([
+          supabase
+            .from("task_checklist_items")
+            .select("id,task_id,title,completed,sort_order,completed_by,completed_at")
+            .in("task_id", taskIds)
+            .order("sort_order"),
+          supabase
+            .from("task_dependencies")
+            .select("id,task_id,depends_on_task_id")
+            .in("task_id", taskIds),
+          supabase
+            .from("task_comments")
+            .select("id,task_id,author_id,body,client_visible,created_at")
+            .in("task_id", taskIds)
+            .order("created_at", { ascending: true }),
+        ]);
+  if (checklistsResult.error) throw checklistsResult.error;
+  if (dependenciesResult.error) throw dependenciesResult.error;
+  if (commentsResult.error) throw commentsResult.error;
 
   const staff = staffResult.data.map((person) => {
     if (person.role !== "manager" && person.role !== "employee") {
@@ -168,9 +207,43 @@ async function ProjectContent({
                 dueDate: project.due_date,
                 clientVisible: project.client_visible,
                 progressPercent: project.progress_percent,
+                projectCode: project.project_code,
+                budgetTotal: project.budget_total,
+                revenueExpected: project.revenue_expected,
+                costIncurred: project.cost_incurred,
               }}
               staff={staff}
             />
+          </section>
+
+          <section className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold">Milestones</h2>
+              <p className="mt-1 text-sm leading-6 text-zinc-600">
+                Track major project dates and delivery checkpoints.
+              </p>
+            </div>
+            <MilestoneForm projectId={project.id} />
+            {milestonesResult.data.length === 0 ? (
+              <p className="text-sm text-zinc-600">No milestones have been added.</p>
+            ) : (
+              <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200">
+                {milestonesResult.data.map((milestone) => (
+                  <li className="flex flex-wrap items-start justify-between gap-3 p-4" key={milestone.id}>
+                    <div>
+                      <p className="font-medium">{milestone.name}</p>
+                      {milestone.description && (
+                        <p className="mt-1 text-sm text-zinc-600">{milestone.description}</p>
+                      )}
+                    </div>
+                    <p className="text-sm text-zinc-600">
+                      {milestone.status}
+                      {milestone.due_date ? ` · Due ${milestone.due_date}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
@@ -282,6 +355,55 @@ async function ProjectContent({
                       {task.description}
                     </p>
                   )}
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <section className="space-y-3">
+                      <h4 className="text-sm font-semibold">Checklist</h4>
+                      {checklistsResult.data
+                        .filter((item) => item.task_id === task.id)
+                        .map((item) => (
+                          <TaskChecklistToggleForm
+                            completed={item.completed}
+                            itemId={item.id}
+                            key={item.id}
+                            projectId={project.id}
+                            title={item.title}
+                          />
+                        ))}
+                      {canManageProject ? (
+                        <TaskChecklistForm
+                          projectId={project.id}
+                          taskId={task.id}
+                        />
+                      ) : null}
+                    </section>
+                    {canManageProject ? (
+                      <section className="space-y-3">
+                        <h4 className="text-sm font-semibold">Dependencies</h4>
+                        <TaskDependencyForm
+                          projectId={project.id}
+                          taskId={task.id}
+                          tasks={tasksResult.data.map((item) => ({
+                            id: item.id,
+                            title: item.title,
+                          }))}
+                        />
+                      </section>
+                    ) : null}
+                  </div>
+                  <section className="space-y-3">
+                    <h4 className="text-sm font-semibold">Comments</h4>
+                    {commentsResult.data
+                      .filter((comment) => comment.task_id === task.id)
+                      .map((comment) => (
+                        <p className="rounded-lg bg-zinc-50 p-3 text-sm" key={comment.id}>
+                          {comment.body}
+                          {comment.client_visible ? " · Client-visible" : ""}
+                        </p>
+                      ))}
+                    {canManageProject ? (
+                      <TaskCommentForm projectId={project.id} taskId={task.id} />
+                    ) : null}
+                  </section>
                   {canManageProject ? (
                     <TaskForm
                       members={activeMembers}
@@ -295,6 +417,8 @@ async function ProjectContent({
                         assigneeId: task.assignee_id,
                         dueDate: task.due_date,
                         clientVisible: task.client_visible,
+                        recurrenceRule: task.recurrence_rule,
+                        recurrenceEndDate: task.recurrence_end_date,
                       }}
                     />
                   ) : null}

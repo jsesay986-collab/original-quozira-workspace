@@ -528,6 +528,10 @@ export type Database = {
           due_date: string | null;
           client_visible: boolean;
           progress_percent: number;
+          project_code: string | null;
+          budget_total: number | null;
+          revenue_expected: number | null;
+          cost_incurred: number;
           created_at: string;
           updated_at: string;
         };
@@ -542,6 +546,10 @@ export type Database = {
           due_date?: string | null;
           client_visible?: boolean;
           progress_percent?: number;
+          project_code?: string | null;
+          budget_total?: number | null;
+          revenue_expected?: number | null;
+          cost_incurred?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -556,6 +564,10 @@ export type Database = {
           due_date?: string | null;
           client_visible?: boolean;
           progress_percent?: number;
+          project_code?: string | null;
+          budget_total?: number | null;
+          revenue_expected?: number | null;
+          cost_incurred?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -629,6 +641,8 @@ export type Database = {
           assignee_id: string | null;
           due_date: string | null;
           client_visible: boolean;
+          recurrence_rule: "daily" | "weekly" | "monthly" | null;
+          recurrence_end_date: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -642,6 +656,8 @@ export type Database = {
           assignee_id?: string | null;
           due_date?: string | null;
           client_visible?: boolean;
+          recurrence_rule?: "daily" | "weekly" | "monthly" | null;
+          recurrence_end_date?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -655,6 +671,8 @@ export type Database = {
           assignee_id?: string | null;
           due_date?: string | null;
           client_visible?: boolean;
+          recurrence_rule?: "daily" | "weekly" | "monthly" | null;
+          recurrence_end_date?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -674,6 +692,64 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      project_milestones: {
+        Row: {
+          id: string; project_id: string; name: string; description: string;
+          due_date: string | null; status: "pending" | "achieved" | "cancelled";
+          created_by: string; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; project_id: string; name: string; description?: string;
+          due_date?: string | null; status?: "pending" | "achieved" | "cancelled";
+          created_by: string; created_at?: string; updated_at?: string;
+        };
+        Update: {
+          name?: string; description?: string; due_date?: string | null;
+          status?: "pending" | "achieved" | "cancelled"; updated_at?: string;
+        };
+        Relationships: [];
+      };
+      task_checklist_items: {
+        Row: {
+          id: string; task_id: string; title: string; completed: boolean;
+          sort_order: number; completed_by: string | null;
+          completed_at: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; task_id: string; title: string; completed?: boolean;
+          sort_order?: number; completed_by?: string | null;
+          completed_at?: string | null; created_at?: string;
+        };
+        Update: {
+          title?: string; completed?: boolean; sort_order?: number;
+          completed_by?: string | null; completed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      task_dependencies: {
+        Row: {
+          id: string; task_id: string; depends_on_task_id: string;
+          created_by: string; created_at: string;
+        };
+        Insert: {
+          id?: string; task_id: string; depends_on_task_id: string;
+          created_by: string; created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      task_comments: {
+        Row: {
+          id: string; task_id: string; author_id: string; body: string;
+          client_visible: boolean; created_at: string;
+        };
+        Insert: {
+          id?: string; task_id: string; author_id: string; body: string;
+          client_visible?: boolean; created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
       };
       time_entries: {
         Row: {

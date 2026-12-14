@@ -38,6 +38,36 @@ const projectFields = {
       error: "Progress must be a whole number from 0 to 100.",
     })
     .transform(Number),
+  projectCode: z
+    .string()
+    .trim()
+    .max(50, { error: "Project codes must be 50 characters or fewer." })
+    .transform((value) => value || null)
+    .nullable(),
+  budgetTotal: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => value ? Number(value) : null)
+    .refine((value) => value === null || (Number.isFinite(value) && value >= 0), {
+      error: "Budget must be a non-negative number.",
+    }),
+  revenueExpected: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => value ? Number(value) : null)
+    .refine((value) => value === null || (Number.isFinite(value) && value >= 0), {
+      error: "Revenue must be a non-negative number.",
+    }),
+  costIncurred: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => value ? Number(value) : 0)
+    .refine((value) => Number.isFinite(value) && value >= 0, {
+      error: "Cost must be a non-negative number.",
+    }),
 };
 
 function projectDateRangeIsValid(values: {
@@ -86,6 +116,8 @@ const taskFields = {
   assigneeId: z.uuid().nullable(),
   dueDate: z.iso.date().nullable(),
   clientVisible: z.boolean(),
+  recurrenceRule: z.enum(["daily", "weekly", "monthly"]).nullable(),
+  recurrenceEndDate: z.iso.date().nullable(),
 };
 
 export const createTaskSchema = z.object({
@@ -156,7 +188,11 @@ export type ProjectFormField =
   | "startDate"
   | "dueDate"
   | "clientVisible"
-  | "progressPercent";
+  | "progressPercent"
+  | "projectCode"
+  | "budgetTotal"
+  | "revenueExpected"
+  | "costIncurred";
 
 export type TaskFormField =
   | "title"
@@ -165,4 +201,9 @@ export type TaskFormField =
   | "priority"
   | "assigneeId"
   | "dueDate"
-  | "clientVisible";
+  | "clientVisible"
+  | "recurrenceRule"
+  | "recurrenceEndDate"
+  | "title"
+  | "body"
+  | "dependsOnTaskId";

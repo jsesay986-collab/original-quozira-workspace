@@ -2,6 +2,16 @@
 
 ## Current status (supersedes older checklist entries below)
 
+### Projects and Tasks completion
+
+- Implementation is local-only behind `PHASE4_ENABLED=false` or the existing local Phase 4 environment setting.
+- Migration draft: `supabase/migrations/20261213220000_project_tasks_completion.sql`.
+- Test: `supabase/tests/project_tasks_completion_security_local.sql`.
+- Run: `npm run test:project-tasks-completion:local`.
+- Passed 10/10 local PGlite assertions.
+- Staff and client UI changes passed standalone TypeScript and the production build.
+- Do not apply the migration or deploy until S1 review and explicit hosted approval.
+
 ### Portal quotation and payment-claim status
 
 - Department and recurring billing work is local-only.

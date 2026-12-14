@@ -2,6 +2,18 @@
 
 ## Current phase
 
+### Projects and Tasks completion — local implementation
+
+- Added local project planning fields for project code, budget, expected revenue and cost incurred.
+- Added task recurrence rule and recurrence end date fields.
+- Added migration drafts for project milestones, task checklists, task dependencies and task comments.
+- Staff project detail now renders milestone, checklist, dependency and comment controls.
+- Client project portal now renders visible milestones, checklist items and client-visible comments.
+- Added rollback-only PGlite test `project_tasks_completion_security_local.sql`.
+- `npm run test:project-tasks-completion:local` passed 10/10 assertions.
+- Standalone TypeScript and production build passed.
+- Hosted migration is not applied and no deployment was changed.
+
 ### Department and recurring billing local drafts
 
 - A flag-gated `/admin/departments` administration page now lists department reference data and exposes the AAL2 Super Administrator-only starter action.

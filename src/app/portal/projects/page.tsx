@@ -42,7 +42,7 @@ async function PortalProjectsContent() {
       : await supabase
           .from("tasks")
           .select(
-            "id, project_id, title, description, status, priority, due_date"
+            "id, project_id, title, description, status, priority, due_date, recurrence_rule"
           )
           .eq("client_visible", true)
           .in(
@@ -52,12 +52,69 @@ async function PortalProjectsContent() {
           .order("due_date", { ascending: true });
 
   if (tasksError) throw tasksError;
+
+  const projectIds = projects.map((project) => project.id);
+  const taskIds = tasks.map((task) => task.id);
+  const [milestonesResult, checklistsResult, commentsResult] =
+    projectIds.length === 0
+      ? [
+          { data: [], error: null },
+          { data: [], error: null },
+          { data: [], error: null },
+        ]
+      : await Promise.all([
+          supabase
+            .from("project_milestones")
+            .select("id,project_id,name,description,due_date,status")
+            .in("project_id", projectIds)
+            .order("due_date", { ascending: true }),
+          taskIds.length === 0
+            ? Promise.resolve({ data: [], error: null })
+            : supabase
+                .from("task_checklist_items")
+                .select("id,task_id,title,completed")
+                .in("task_id", taskIds)
+                .order("sort_order"),
+          taskIds.length === 0
+            ? Promise.resolve({ data: [], error: null })
+            : supabase
+                .from("task_comments")
+                .select("id,task_id,body,client_visible,created_at")
+                .in("task_id", taskIds)
+                .order("created_at", { ascending: true }),
+        ]);
+
+  if (milestonesResult.error) throw milestonesResult.error;
+  if (checklistsResult.error) throw checklistsResult.error;
+  if (commentsResult.error) throw commentsResult.error;
   const tasksByProjectId = new Map<string, typeof tasks>();
 
   for (const task of tasks) {
     const projectTasks = tasksByProjectId.get(task.project_id) ?? [];
     projectTasks.push(task);
     tasksByProjectId.set(task.project_id, projectTasks);
+  }
+
+  const milestonesByProjectId = new Map<string, typeof milestonesResult.data>();
+  for (const milestone of milestonesResult.data) {
+    const projectMilestones =
+      milestonesByProjectId.get(milestone.project_id) ?? [];
+    projectMilestones.push(milestone);
+    milestonesByProjectId.set(milestone.project_id, projectMilestones);
+  }
+
+  const checklistByTaskId = new Map<string, typeof checklistsResult.data>();
+  for (const item of checklistsResult.data) {
+    const items = checklistByTaskId.get(item.task_id) ?? [];
+    items.push(item);
+    checklistByTaskId.set(item.task_id, items);
+  }
+
+  const commentsByTaskId = new Map<string, typeof commentsResult.data>();
+  for (const comment of commentsResult.data) {
+    const comments = commentsByTaskId.get(comment.task_id) ?? [];
+    comments.push(comment);
+    commentsByTaskId.set(comment.task_id, comments);
   }
 
   return (
@@ -77,6 +134,8 @@ async function PortalProjectsContent() {
         <ul className="space-y-5">
           {projects.map((project) => {
             const projectTasks = tasksByProjectId.get(project.id) ?? [];
+            const projectMilestones =
+              milestonesByProjectId.get(project.id) ?? [];
 
             return (
               <li
@@ -110,6 +169,25 @@ async function PortalProjectsContent() {
                     </p>
                   )}
                   </header>
+                  {projectMilestones.length > 0 && (
+                    <section className="space-y-2">
+                      <h3 className="text-sm font-semibold">Milestones</h3>
+                      <ul className="space-y-2">
+                        {projectMilestones.map((milestone) => (
+                          <li
+                            className="flex flex-wrap justify-between gap-2 rounded-lg border border-zinc-200 p-3 text-sm"
+                            key={milestone.id}
+                          >
+                            <span className="font-medium">{milestone.name}</span>
+                            <span className="text-zinc-600">
+                              {milestone.status}
+                              {milestone.due_date ? ` · Due ${milestone.due_date}` : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
 
                 <section className="space-y-3">
                   <h3 className="text-sm font-semibold">Client-visible tasks</h3>
@@ -119,7 +197,12 @@ async function PortalProjectsContent() {
                     </p>
                   ) : (
                     <ul className="space-y-3">
-                      {projectTasks.map((task) => (
+                      {projectTasks.map((task) => {
+                        const checklistItems =
+                          checklistByTaskId.get(task.id) ?? [];
+                        const taskComments =
+                          commentsByTaskId.get(task.id) ?? [];
+                        return (
                         <li
                           className="rounded-[var(--brand-radius-md)] border border-[var(--brand-border)] bg-slate-50 p-4 transition-colors hover:bg-slate-100 motion-reduce:transition-none"
                           key={task.id}
@@ -141,8 +224,35 @@ async function PortalProjectsContent() {
                               Due {task.due_date}
                             </p>
                           )}
+                          {task.recurrence_rule && (
+                            <p className="mt-1 text-xs text-zinc-600">
+                              Recurrence: {task.recurrence_rule}
+                            </p>
+                          )}
+                          {checklistItems.length > 0 && (
+                            <ul className="mt-3 space-y-1 text-sm">
+                              {checklistItems.map((item) => (
+                                <li key={item.id}>
+                                  {item.completed ? "✓" : "○"} {item.title}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {taskComments.length > 0 && (
+                            <div className="mt-3 space-y-2">
+                              {taskComments.map((comment) => (
+                                <p
+                                  className="rounded-lg border border-zinc-200 p-3 text-sm"
+                                  key={comment.id}
+                                >
+                                  {comment.body}
+                                </p>
+                              ))}
+                            </div>
+                          )}
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   )}
                 </section>

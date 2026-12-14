@@ -34,6 +34,11 @@ export type ProjectMemberActionState = {
   success?: boolean;
 };
 
+export type ProjectExtensionActionState = {
+  message?: string;
+  success?: boolean;
+};
+
 function getProjectErrors(
   issues: z.ZodIssue[]
 ): NonNullable<ProjectActionState["errors"]> {
@@ -94,10 +99,15 @@ function projectFormInput(formData: FormData) {
     dueDate: projectFormValue.nullableDate(formData.get("dueDate")),
     clientVisible: formData.get("clientVisible") === "on",
     progressPercent: formData.get("progressPercent"),
+    projectCode: formData.get("projectCode"),
+    budgetTotal: formData.get("budgetTotal"),
+    revenueExpected: formData.get("revenueExpected"),
+    costIncurred: formData.get("costIncurred"),
   };
 }
 
 function taskFormInput(formData: FormData) {
+  const recurrenceRule = formData.get("recurrenceRule");
   return {
     title: formData.get("title"),
     description: formData.get("description"),
@@ -106,6 +116,15 @@ function taskFormInput(formData: FormData) {
     assigneeId: projectFormValue.nullableUuid(formData.get("assigneeId")),
     dueDate: projectFormValue.nullableDate(formData.get("dueDate")),
     clientVisible: formData.get("clientVisible") === "on",
+    recurrenceRule:
+      recurrenceRule === "daily" ||
+      recurrenceRule === "weekly" ||
+      recurrenceRule === "monthly"
+        ? recurrenceRule
+        : null,
+    recurrenceEndDate: projectFormValue.nullableDate(
+      formData.get("recurrenceEndDate")
+    ),
   };
 }
 
@@ -229,6 +248,10 @@ export async function createProject(
       due_date: parsed.data.dueDate,
       client_visible: parsed.data.clientVisible,
       progress_percent: parsed.data.progressPercent,
+      project_code: parsed.data.projectCode,
+      budget_total: parsed.data.budgetTotal,
+      revenue_expected: parsed.data.revenueExpected,
+      cost_incurred: parsed.data.costIncurred,
     })
     .select(
       "id, client_id, name, description, status, manager_id, start_date, due_date, client_visible, progress_percent"
@@ -318,6 +341,10 @@ export async function updateProject(
       due_date: parsed.data.dueDate,
       client_visible: parsed.data.clientVisible,
       progress_percent: parsed.data.progressPercent,
+      project_code: parsed.data.projectCode,
+      budget_total: parsed.data.budgetTotal,
+      revenue_expected: parsed.data.revenueExpected,
+      cost_incurred: parsed.data.costIncurred,
     })
     .eq("id", existing.id)
     .select(
@@ -407,6 +434,8 @@ export async function createTask(
       assignee_id: parsed.data.assigneeId,
       due_date: parsed.data.dueDate,
       client_visible: parsed.data.clientVisible,
+      recurrence_rule: parsed.data.recurrenceRule,
+      recurrence_end_date: parsed.data.recurrenceEndDate,
     })
     .select(
       "id, project_id, title, description, status, priority, assignee_id, due_date, client_visible"
@@ -495,6 +524,8 @@ export async function updateTask(
       assignee_id: parsed.data.assigneeId,
       due_date: parsed.data.dueDate,
       client_visible: parsed.data.clientVisible,
+      recurrence_rule: parsed.data.recurrenceRule,
+      recurrence_end_date: parsed.data.recurrenceEndDate,
     })
     .eq("id", existing.id)
     .select(
@@ -679,4 +710,276 @@ export async function endProjectMember(
 
   revalidatePath(`/admin/projects/${member.project_id}`);
   return { message: "Project membership ended.", success: true };
+}
+
+export async function createProjectMilestone(
+  _previousState: ProjectExtensionActionState,
+  formData: FormData
+): Promise<ProjectExtensionActionState> {
+  if (!isPhase4Enabled()) {
+    return { message: "Phase 4 is not enabled in this environment." };
+  }
+
+  const actor = await requireRole(["super_admin", "admin", "manager"]);
+  const parsed = z.object({
+    projectId: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    description: z.string().trim().max(8000),
+    dueDate: z.string().trim().optional().nullable(),
+  }).safeParse({
+    projectId: formData.get("projectId"),
+    name: formData.get("name"),
+    description: formData.get("description") ?? "",
+    dueDate: formData.get("dueDate") || null,
+  });
+
+  if (!parsed.success) {
+    return { message: "Enter a valid milestone name and dates." };
+  }
+  if (parsed.data.dueDate && !z.iso.date().safeParse(parsed.data.dueDate).success) {
+    return { message: "Choose a valid milestone due date." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: canManage, error: permissionError } = await supabase.rpc(
+    "can_manage_project",
+    { target_project_id: parsed.data.projectId }
+  );
+  if (permissionError) throw permissionError;
+  if (!canManage) return { message: "You cannot manage this project." };
+
+  const { data: milestone, error } = await supabase
+    .from("project_milestones")
+    .insert({
+      project_id: parsed.data.projectId,
+      name: parsed.data.name,
+      description: parsed.data.description,
+      due_date: parsed.data.dueDate,
+      status: "pending",
+      created_by: actor.id,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+
+  await recordAuditEvent(
+    supabase,
+    {
+      actor_id: actor.id,
+      action: "project.milestone_created",
+      entity_type: "project_milestone",
+      entity_id: milestone.id,
+      new_data: {
+        project_id: parsed.data.projectId,
+        name: parsed.data.name,
+        due_date: parsed.data.dueDate,
+        status: "pending",
+      },
+    },
+    createSupabaseAdminClient()
+  );
+  revalidatePath(`/admin/projects/${parsed.data.projectId}`);
+  revalidatePath("/portal/projects");
+  return { message: "Milestone created.", success: true };
+}
+
+export async function createTaskChecklistItem(
+  _previousState: ProjectExtensionActionState,
+  formData: FormData
+): Promise<ProjectExtensionActionState> {
+  if (!isPhase4Enabled()) {
+    return { message: "Phase 4 is not enabled in this environment." };
+  }
+
+  const actor = await requireRole([
+    "super_admin",
+    "admin",
+    "manager",
+    "employee",
+  ]);
+  const parsed = z.object({
+    taskId: z.uuid(),
+    projectId: z.uuid(),
+    title: z.string().trim().min(1).max(200),
+  }).safeParse({
+    taskId: formData.get("taskId"),
+    projectId: formData.get("projectId"),
+    title: formData.get("title"),
+  });
+  if (!parsed.success) return { message: "Enter a checklist item." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: canManage, error: permissionError } = await supabase.rpc(
+    "can_manage_project",
+    { target_project_id: parsed.data.projectId }
+  );
+  if (permissionError) throw permissionError;
+
+  const { data: task, error: taskError } = await supabase
+    .from("tasks")
+    .select("id, assignee_id")
+    .eq("id", parsed.data.taskId)
+    .maybeSingle();
+  if (taskError) throw taskError;
+  if (!task || (!canManage && task.assignee_id !== actor.id)) {
+    return { message: "You cannot edit this task checklist." };
+  }
+
+  const { error } = await supabase
+    .from("task_checklist_items")
+    .insert({ task_id: task.id, title: parsed.data.title });
+  if (error) throw error;
+
+  revalidatePath(`/admin/projects/${parsed.data.projectId}`);
+  return { message: "Checklist item added.", success: true };
+}
+
+export async function toggleTaskChecklistItem(
+  _previousState: ProjectExtensionActionState,
+  formData: FormData
+): Promise<ProjectExtensionActionState> {
+  if (!isPhase4Enabled()) {
+    return { message: "Phase 4 is not enabled in this environment." };
+  }
+
+  const actor = await requireRole([
+    "super_admin",
+    "admin",
+    "manager",
+    "employee",
+  ]);
+  const parsed = z.object({
+    itemId: z.uuid(),
+    projectId: z.uuid(),
+    completed: z.enum(["on", "off"]),
+  }).safeParse({
+    itemId: formData.get("itemId"),
+    projectId: formData.get("projectId"),
+    completed: formData.get("completed") === "on" ? "on" : "off",
+  });
+  if (!parsed.success) return { message: "This checklist item is invalid." };
+
+  const supabase = await createSupabaseServerClient();
+  const completed = parsed.data.completed === "on";
+  const { data: item, error } = await supabase
+    .from("task_checklist_items")
+    .update({
+      completed,
+      completed_by: completed ? actor.id : null,
+      completed_at: completed ? new Date().toISOString() : null,
+    })
+    .eq("id", parsed.data.itemId)
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!item) return { message: "This checklist item is unavailable." };
+
+  revalidatePath(`/admin/projects/${parsed.data.projectId}`);
+  return { message: "Checklist updated.", success: true };
+}
+
+export async function createTaskDependency(
+  _previousState: ProjectExtensionActionState,
+  formData: FormData
+): Promise<ProjectExtensionActionState> {
+  if (!isPhase4Enabled()) {
+    return { message: "Phase 4 is not enabled in this environment." };
+  }
+
+  const actor = await requireRole(["super_admin", "admin", "manager"]);
+  const parsed = z.object({
+    projectId: z.uuid(),
+    taskId: z.uuid(),
+    dependsOnTaskId: z.uuid(),
+  }).safeParse({
+    projectId: formData.get("projectId"),
+    taskId: formData.get("taskId"),
+    dependsOnTaskId: formData.get("dependsOnTaskId"),
+  });
+  if (!parsed.success) return { message: "Choose a valid task dependency." };
+  if (parsed.data.taskId === parsed.data.dependsOnTaskId) {
+    return { message: "A task cannot depend on itself." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: canManage, error: permissionError } = await supabase.rpc(
+    "can_manage_project",
+    { target_project_id: parsed.data.projectId }
+  );
+  if (permissionError) throw permissionError;
+  if (!canManage) return { message: "You cannot manage this project." };
+
+  const { data: tasks, error: taskError } = await supabase
+    .from("tasks")
+    .select("id")
+    .eq("project_id", parsed.data.projectId)
+    .in("id", [parsed.data.taskId, parsed.data.dependsOnTaskId]);
+  if (taskError) throw taskError;
+  if (tasks.length !== 2) {
+    return { message: "Both tasks must belong to this project." };
+  }
+
+  const { error } = await supabase
+    .from("task_dependencies")
+    .insert({
+      task_id: parsed.data.taskId,
+      depends_on_task_id: parsed.data.dependsOnTaskId,
+      created_by: actor.id,
+    });
+  if (error) throw error;
+
+  revalidatePath(`/admin/projects/${parsed.data.projectId}`);
+  return { message: "Task dependency added.", success: true };
+}
+
+export async function createTaskComment(
+  _previousState: ProjectExtensionActionState,
+  formData: FormData
+): Promise<ProjectExtensionActionState> {
+  if (!isPhase4Enabled()) {
+    return { message: "Phase 4 is not enabled in this environment." };
+  }
+
+  const actor = await requireRole([
+    "super_admin",
+    "admin",
+    "manager",
+    "employee",
+  ]);
+  const parsed = z.object({
+    projectId: z.uuid(),
+    taskId: z.uuid(),
+    body: z.string().trim().min(1).max(8000),
+    clientVisible: z.enum(["on", "off"]),
+  }).safeParse({
+    projectId: formData.get("projectId"),
+    taskId: formData.get("taskId"),
+    body: formData.get("body"),
+    clientVisible: formData.get("clientVisible") === "on" ? "on" : "off",
+  });
+  if (!parsed.success) return { message: "Enter a comment." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: task, error: taskError } = await supabase
+    .from("tasks")
+    .select("id")
+    .eq("id", parsed.data.taskId)
+    .eq("project_id", parsed.data.projectId)
+    .maybeSingle();
+  if (taskError) throw taskError;
+  if (!task) return { message: "This task is unavailable." };
+
+  const { error } = await supabase
+    .from("task_comments")
+    .insert({
+      task_id: task.id,
+      author_id: actor.id,
+      body: parsed.data.body,
+      client_visible: parsed.data.clientVisible === "on",
+    });
+  if (error) throw error;
+
+  revalidatePath(`/admin/projects/${parsed.data.projectId}`);
+  revalidatePath("/portal/projects");
+  return { message: "Comment added.", success: true };
 }
