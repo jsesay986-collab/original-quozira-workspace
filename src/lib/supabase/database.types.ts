@@ -50,6 +50,84 @@ export type InvoiceStatus =
   | "partial"
   | "paid"
   | "void";
+export type CrmLeadStatus =
+  | "new"
+  | "contacted"
+  | "qualified"
+  | "proposal_sent"
+  | "negotiation"
+  | "won"
+  | "lost";
+export type CrmLeadSource =
+  | "website"
+  | "referral"
+  | "linkedin"
+  | "email"
+  | "phone"
+  | "event"
+  | "other"
+  | "manual";
+export type CrmOpportunityStage =
+  | "new"
+  | "contacted"
+  | "discovery"
+  | "qualified"
+  | "proposal"
+  | "quotation_sent"
+  | "negotiation"
+  | "contract_sent"
+  | "won"
+  | "lost";
+export type CrmActivityType =
+  | "call"
+  | "email"
+  | "meeting"
+  | "note"
+  | "follow_up"
+  | "other";
+export type CrmContractStatus =
+  | "draft"
+  | "internal_review"
+  | "approved"
+  | "sent"
+  | "awaiting_signature"
+  | "signed"
+  | "active"
+  | "expiring"
+  | "renewed"
+  | "suspended"
+  | "terminated";
+export type CrmBillingCycle =
+  | "one_time"
+  | "weekly"
+  | "monthly"
+  | "quarterly"
+  | "yearly";
+export type BankAccountType =
+  | "checking"
+  | "savings"
+  | "credit_card"
+  | "cash"
+  | "other";
+export type BankTransactionCategory =
+  | "client_payment"
+  | "supplier_payment"
+  | "transfer"
+  | "bank_fee"
+  | "interest"
+  | "payroll"
+  | "tax"
+  | "other";
+export type LeaveRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "cancelled";
+export type ApprovalRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "cancelled";
 export type NotificationType =
   | "ticket_created"
   | "ticket_updated"
@@ -119,6 +197,487 @@ export type Database = {
           description?: string | null;
           active?: boolean;
           created_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      crm_leads: {
+        Row: {
+          id: string;
+          company_name: string;
+          contact_name: string | null;
+          email: string | null;
+          phone: string | null;
+          website: string | null;
+          country: string | null;
+          source: CrmLeadSource;
+          status: CrmLeadStatus;
+          estimated_value_usd: number | null;
+          assigned_to: string | null;
+          notes: string | null;
+          converted_client_id: string | null;
+          lost_reason: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_name: string;
+          contact_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          country?: string | null;
+          source?: CrmLeadSource;
+          status?: CrmLeadStatus;
+          estimated_value_usd?: number | null;
+          assigned_to?: string | null;
+          notes?: string | null;
+          converted_client_id?: string | null;
+          lost_reason?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          company_name?: string;
+          contact_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          country?: string | null;
+          source?: CrmLeadSource;
+          status?: CrmLeadStatus;
+          estimated_value_usd?: number | null;
+          assigned_to?: string | null;
+          notes?: string | null;
+          converted_client_id?: string | null;
+          lost_reason?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      crm_opportunities: {
+        Row: {
+          id: string;
+          name: string;
+          lead_id: string | null;
+          client_id: string | null;
+          stage: CrmOpportunityStage;
+          expected_value: number | null;
+          currency: string;
+          probability: number | null;
+          expected_close_date: string | null;
+          assigned_to: string | null;
+          next_action: string | null;
+          follow_up_date: string | null;
+          lost_reason: string | null;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          lead_id?: string | null;
+          client_id?: string | null;
+          stage?: CrmOpportunityStage;
+          expected_value?: number | null;
+          currency?: string;
+          probability?: number | null;
+          expected_close_date?: string | null;
+          assigned_to?: string | null;
+          next_action?: string | null;
+          follow_up_date?: string | null;
+          lost_reason?: string | null;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          lead_id?: string | null;
+          client_id?: string | null;
+          stage?: CrmOpportunityStage;
+          expected_value?: number | null;
+          currency?: string;
+          probability?: number | null;
+          expected_close_date?: string | null;
+          assigned_to?: string | null;
+          next_action?: string | null;
+          follow_up_date?: string | null;
+          lost_reason?: string | null;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      crm_activities: {
+        Row: {
+          id: string;
+          lead_id: string | null;
+          opportunity_id: string | null;
+          client_id: string | null;
+          activity_type: CrmActivityType;
+          subject: string;
+          body: string;
+          occurred_at: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          client_id?: string | null;
+          activity_type: CrmActivityType;
+          subject: string;
+          body?: string;
+          occurred_at?: string;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      crm_contracts: {
+        Row: {
+          id: string;
+          contract_number: string;
+          title: string;
+          client_id: string;
+          lead_id: string | null;
+          opportunity_id: string | null;
+          version: number;
+          status: CrmContractStatus;
+          start_date: string | null;
+          end_date: string | null;
+          contract_value: number | null;
+          currency: string;
+          billing_cycle: CrmBillingCycle | null;
+          signed_at: string | null;
+          renewal_date: string | null;
+          cancellation_notice_days: number | null;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_number: string;
+          title: string;
+          client_id: string;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          version?: number;
+          status?: CrmContractStatus;
+          start_date?: string | null;
+          end_date?: string | null;
+          contract_value?: number | null;
+          currency?: string;
+          billing_cycle?: CrmBillingCycle | null;
+          signed_at?: string | null;
+          renewal_date?: string | null;
+          cancellation_notice_days?: number | null;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          contract_number?: string;
+          title?: string;
+          client_id?: string;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          version?: number;
+          status?: CrmContractStatus;
+          start_date?: string | null;
+          end_date?: string | null;
+          contract_value?: number | null;
+          currency?: string;
+          billing_cycle?: CrmBillingCycle | null;
+          signed_at?: string | null;
+          renewal_date?: string | null;
+          cancellation_notice_days?: number | null;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      bank_accounts: {
+        Row: {
+          id: string;
+          name: string;
+          bank_name: string | null;
+          account_number: string | null;
+          account_type: BankAccountType;
+          currency: string;
+          opening_balance: number;
+          opening_balance_date: string | null;
+          current_balance: number;
+          is_active: boolean;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          bank_name?: string | null;
+          account_number?: string | null;
+          account_type?: BankAccountType;
+          currency?: string;
+          opening_balance?: number;
+          opening_balance_date?: string | null;
+          current_balance?: number;
+          is_active?: boolean;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          bank_name?: string | null;
+          account_number?: string | null;
+          account_type?: BankAccountType;
+          currency?: string;
+          opening_balance?: number;
+          opening_balance_date?: string | null;
+          is_active?: boolean;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      bank_transactions: {
+        Row: {
+          id: string;
+          bank_account_id: string;
+          transaction_date: string;
+          description: string;
+          amount: number;
+          category: BankTransactionCategory;
+          reference: string | null;
+          matched_invoice_id: string | null;
+          matched_payment_id: string | null;
+          is_reconciled: boolean;
+          reconciled_at: string | null;
+          reconciled_by: string | null;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          bank_account_id: string;
+          transaction_date: string;
+          description: string;
+          amount: number;
+          category?: BankTransactionCategory;
+          reference?: string | null;
+          matched_invoice_id?: string | null;
+          matched_payment_id?: string | null;
+          is_reconciled?: boolean;
+          reconciled_at?: string | null;
+          reconciled_by?: string | null;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          bank_account_id?: string;
+          transaction_date?: string;
+          description?: string;
+          amount?: number;
+          category?: BankTransactionCategory;
+          reference?: string | null;
+          matched_invoice_id?: string | null;
+          matched_payment_id?: string | null;
+          is_reconciled?: boolean;
+          reconciled_at?: string | null;
+          reconciled_by?: string | null;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      leave_types: {
+        Row: {
+          id: string;
+          name: string;
+          is_paid: boolean;
+          default_entitlement_days: number | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          is_paid?: boolean;
+          default_entitlement_days?: number | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          is_paid?: boolean;
+          default_entitlement_days?: number | null;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      leave_requests: {
+        Row: {
+          id: string;
+          employee_id: string;
+          leave_type_id: string;
+          start_date: string;
+          end_date: string;
+          days: number;
+          reason: string | null;
+          status: LeaveRequestStatus;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_note: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          leave_type_id: string;
+          start_date: string;
+          end_date: string;
+          days: number;
+          reason?: string | null;
+          status?: LeaveRequestStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          leave_type_id?: string;
+          start_date?: string;
+          end_date?: string;
+          days?: number;
+          reason?: string | null;
+          status?: LeaveRequestStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      approval_rules: {
+        Row: {
+          id: string;
+          name: string;
+          entity_type: string;
+          min_amount: number | null;
+          max_amount: number | null;
+          approver_role: string;
+          priority: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          entity_type: string;
+          min_amount?: number | null;
+          max_amount?: number | null;
+          approver_role?: string;
+          priority?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          entity_type?: string;
+          min_amount?: number | null;
+          max_amount?: number | null;
+          approver_role?: string;
+          priority?: number;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      approval_requests: {
+        Row: {
+          id: string;
+          entity_type: string;
+          entity_id: string;
+          title: string;
+          amount: number | null;
+          currency: string;
+          requested_by: string;
+          status: ApprovalRequestStatus;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          entity_type: string;
+          entity_id: string;
+          title: string;
+          amount?: number | null;
+          currency?: string;
+          requested_by: string;
+          status?: ApprovalRequestStatus;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          amount?: number | null;
+          currency?: string;
+          status?: ApprovalRequestStatus;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -1799,9 +2358,49 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      finance_ar_aging: {
+        Args: { as_of_date?: string };
+        Returns: {
+          invoice_id: string;
+          invoice_number: string;
+          client_id: string;
+          client_name: string;
+          currency: string;
+          issue_date: string;
+          due_date: string;
+          total: number;
+          amount_paid: number;
+          balance_due: number;
+          days_overdue: number;
+          bucket: string;
+        }[];
+      };
+      hr_leave_usage: {
+        Args: { target_employee_id?: string; target_year?: number };
+        Returns: {
+          leave_type_id: string;
+          leave_type_name: string;
+          is_paid: boolean;
+          entitled_days: number;
+          used_days: number;
+          remaining_days: number;
+        }[];
+      };
+      find_approval_rule: {
+        Args: { target_entity_type: string; target_amount?: number | null };
+        Returns: {
+          rule_id: string;
+          approver_role: string;
+          rule_name: string;
+        }[];
+      };
       create_starter_departments: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      next_contract_number: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
       };
       review_invoice_payment_claim: {
         Args: {

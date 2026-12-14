@@ -16,6 +16,11 @@
     "test:project-tasks-completion:local": "node scripts/test-project-tasks-completion-pglite.mjs",
     "test:staff-work-tracking:local": "node scripts/test-staff-work-tracking-pglite.mjs",
     "test:departments:local": "node scripts/test-departments-pglite.mjs",
+    "test:crm:local": "node scripts/test-crm-pglite.mjs",
+    "test:crm-contracts:local": "node scripts/test-crm-contracts-pglite.mjs",
+    "test:bank-ar:local": "node scripts/test-bank-ar-pglite.mjs",
+    "test:hr-leave:local": "node scripts/test-hr-leave-pglite.mjs",
+    "test:approvals:local": "node scripts/test-approvals-pglite.mjs",
     "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

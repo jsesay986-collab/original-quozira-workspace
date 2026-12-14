@@ -2,6 +2,15 @@
 
 ## Current status (supersedes older checklist entries below)
 
+### CRM pipeline — local draft with UI, stop S1
+
+- Blueprint gap-analysis module 1: `crm_leads`, `crm_opportunities`, `crm_activities`, `crm_contracts`.
+- Migration drafts: `supabase/migrations/20261214000000_crm_pipeline.sql`, `supabase/migrations/20261214010000_crm_contracts.sql`.
+- Tests: `npm run test:crm:local` (17/17) and `npm run test:crm-contracts:local` (12/12) PGlite assertions.
+- Admin UI under `/admin/crm` behind `CRM_ENABLED=false`; Sales nav group added.
+- `supabase/migrations/20261214020000_purchasing_payables.sql` is a deferred unverified draft — purchasing postponed by owner.
+- Do not apply migrations or enable the flag until S1 review and explicit hosted approval.
+
 ### Projects and Tasks completion
 
 - Implementation is local-only behind `PHASE4_ENABLED=false` or the existing local Phase 4 environment setting.

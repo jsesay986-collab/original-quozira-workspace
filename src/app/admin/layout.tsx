@@ -15,6 +15,7 @@ import {
 import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isDepartmentsEnabled } from "@/lib/departments/availability";
+import { isCrmEnabled } from "@/lib/crm/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutWorkspaceUser } from "./actions";
 
@@ -180,6 +181,26 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       });
     }
     navGroups.push({ label: "Documents & reports", items: documentItems });
+  }
+
+  if (isCrmEnabled()) {
+    navGroups.push({
+      label: "Sales",
+      items: [
+        { href: "/admin/crm", label: "CRM", icon: "briefcase", exact: true },
+        { href: "/admin/crm/leads", label: "Leads", icon: "users" },
+        {
+          href: "/admin/crm/opportunities",
+          label: "Opportunities",
+          icon: "activity",
+        },
+        {
+          href: "/admin/crm/contracts",
+          label: "Contracts",
+          icon: "scroll",
+        },
+      ],
+    });
   }
 
   if (isDepartmentsEnabled() && canManageWorkspace) {

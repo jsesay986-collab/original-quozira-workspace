@@ -8,6 +8,9 @@ export type Payment = FinanceTables["payments_received"]["Row"];
 export type Expense = FinanceTables["expenses"]["Row"];
 export type ExpenseCategory = FinanceTables["expense_categories"]["Row"];
 export type FinanceReceipt = FinanceTables["finance_receipts"]["Row"];
+export type BankAccount = FinanceTables["bank_accounts"]["Row"];
+export type BankTransaction = FinanceTables["bank_transactions"]["Row"];
+export type ArAgingRow = Database["public"]["Functions"]["finance_ar_aging"]["Returns"][number];
 export type FinanceClient = {
   client_id: string;
   company_name: string;
@@ -133,6 +136,77 @@ export async function getReceipts(
       return rows;
     }
   }
+}
+
+export async function getBankAccounts(
+  supabase: SupabaseClient<Database>
+): Promise<BankAccount[]> {
+  const { data, error } = await supabase
+    .from("bank_accounts")
+    .select("*")
+    .order("name");
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function getBankTransactions(
+  supabase: SupabaseClient<Database>
+): Promise<BankTransaction[]> {
+  const rows: BankTransaction[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("bank_transactions")
+      .select("*")
+      .order("transaction_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw error;
+    }
+
+    rows.push(...data);
+    if (data.length < pageSize) {
+      return rows;
+    }
+  }
+}
+
+export async function getMatchableInvoices(
+  supabase: SupabaseClient<Database>
+): Promise<{ id: string; invoice_number: string; client_id: string; balance_due: number; currency: string }[]> {
+  const { data, error } = await supabase
+    .from("invoices")
+    .select("id, invoice_number, client_id, balance_due, currency")
+    .in("status", ["sent", "partial"])
+    .gt("balance_due", 0)
+    .order("due_date", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function getArAging(
+  supabase: SupabaseClient<Database>,
+  asOfDate?: string
+): Promise<ArAgingRow[]> {
+  const { data, error } = await supabase.rpc("finance_ar_aging", {
+    as_of_date: asOfDate ?? new Date().toISOString().slice(0, 10),
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
 }
 
 export function getMonthRange(month: string) {

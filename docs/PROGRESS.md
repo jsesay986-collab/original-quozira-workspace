@@ -2,6 +2,16 @@
 
 ## Current phase
 
+### CRM pipeline — local draft with working UI (leads, opportunities, contracts, activities)
+
+- Blueprint gap-analysis module 1: sales/CRM coverage.
+- Migrations (drafts, not applied): `supabase/migrations/20261214000000_crm_pipeline.sql` (leads, opportunities, activities) and `supabase/migrations/20261214010000_crm_contracts.sql` (contracts + `CTR-YYYY-NNNNN` numbering).
+- Tests: `npm run test:crm:local` passed 17/17; `npm run test:crm-contracts:local` passed 12/12 PGlite assertions.
+- Admin UI behind `CRM_ENABLED=false`: `/admin/crm` overview with pipeline stats and activity log, `/admin/crm/leads` + lead detail (status pipeline, won→client link, lost→reason, activity timeline), `/admin/crm/opportunities` (pipeline cards with stage/probability/follow-up updates), `/admin/crm/contracts` (auto-numbered contracts with status workflow). Staff can view and log activities; only super_admin/admin/manager create and update records.
+- Sales navigation group added to the admin shell, gated by the flag.
+- No CRM migration is applied to any hosted project; the flag stays off until S1 review.
+- Deferred by owner decision: `supabase/migrations/20261214020000_purchasing_payables.sql` exists as an unverified draft (suppliers, purchase requests, bills, payments, finance-gated bank details) — do not apply or test until the purchasing module is scheduled.
+
 ### Projects and Tasks completion — local implementation
 
 - Added local project planning fields for project code, budget, expected revenue and cost incurred.

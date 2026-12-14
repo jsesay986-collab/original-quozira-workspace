@@ -6,6 +6,7 @@ import {
   type AppNavItem,
 } from "@/components/app-shell";
 import { requireFinanceAccess, userHasFinanceAccess } from "@/lib/finance/access";
+import { isBankAccountsEnabled } from "@/lib/finance/bank-availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -68,6 +69,12 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
     financeItems.push(
       { href: "/finance/quotations", label: "Quotations", icon: "receipt" },
       { href: "/finance/invoices", label: "Invoices", icon: "wallet" }
+    );
+  }
+  if (isBankAccountsEnabled()) {
+    financeItems.push(
+      { href: "/finance/bank", label: "Bank accounts", icon: "wallet" },
+      { href: "/finance/aging", label: "Receivables aging", icon: "bar-chart" }
     );
   }
   if (canEdit) {
