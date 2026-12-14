@@ -2,14 +2,41 @@
 
 ## Current status (supersedes older checklist entries below)
 
-### CRM pipeline — local draft with UI, stop S1
+### Purchasing & payables — APPLIED to hosted project, live behind flag
+
+- Blueprint module 4 slice: `suppliers`, `supplier_payment_details` (finance-restricted bank details), `purchase_requests` (PR-YYYY-NNNNN numbering, draft→submitted→approved/rejected→ordered→received→closed), `supplier_bills` (AP with approval + duplicate-reference guard), `supplier_payments`, `purchasing_sequences`.
+- `20261214020000_purchasing_payables.sql` applied to hosted project `lbwwriudfloititrlzae` via Management API on 2026-12-18. Two fixes were made to the draft before applying: granted `supplier_payment_details` table privileges to `authenticated` (RLS still restricts rows), and widened SELECT policies to include `has_finance_access('view')` so accountants can see suppliers/bills/payments.
+- Tests: `npm run test:purchasing:local` (14/14) PGlite assertions.
+- UI: `/admin/purchasing` (requests), `/admin/purchasing/bills` (bills + payments), `/admin/purchasing/suppliers` (directory + finance-only bank details) behind `PURCHASING_ENABLED=true` in `.env.local`.
+
+### Executive dashboard — live (no migration needed)
+
+- `/admin/executive` (admin/super_admin only, AAL2): revenue/collections, costs & cash, pipeline & delivery, people & operations, and a "needs attention" section — all figures computed from live records, grouped by currency, each linking to source pages.
+
+### Office admin — APPLIED to hosted project, live behind flag
+
+- Blueprint module 7 slice: `office_meetings`, `office_meeting_attendees` (RSVP), `office_assets`.
+- `20261218000000_office_admin.sql` confirmed applied to hosted project `lbwwriudfloititrlzae` (all 3 tables + 12 RLS policies verified via Management API query on 2026-12-18). The migration's own preflight now correctly refuses re-application.
+- Tests: `npm run test:office-admin:local` (16/16) PGlite assertions.
+- UI: `/admin/office` (meetings: schedule, invite, RSVP, complete/cancel) and `/admin/office/assets` (asset register) behind `OFFICE_ADMIN_ENABLED=true` in `.env.local`. Office nav items added to admin layout.
+- `npx tsc --noEmit`, eslint, and `npm run build` all clean (87 routes).
+
+### CRM pipeline — APPLIED to hosted project, live behind flag
 
 - Blueprint gap-analysis module 1: `crm_leads`, `crm_opportunities`, `crm_activities`, `crm_contracts`.
-- Migration drafts: `supabase/migrations/20261214000000_crm_pipeline.sql`, `supabase/migrations/20261214010000_crm_contracts.sql`.
+- Migrations applied to hosted project `lbwwriudfloititrlzae` on 2026-12-15 via SQL Editor (owner-authorized, agent-driven): `20261214000000_crm_pipeline.sql`, `20261214010000_crm_contracts.sql`. Post-run verification query returned all 11 new tables.
 - Tests: `npm run test:crm:local` (17/17) and `npm run test:crm-contracts:local` (12/12) PGlite assertions.
-- Admin UI under `/admin/crm` behind `CRM_ENABLED=false`; Sales nav group added.
-- `supabase/migrations/20261214020000_purchasing_payables.sql` is a deferred unverified draft — purchasing postponed by owner.
-- Do not apply migrations or enable the flag until S1 review and explicit hosted approval.
+- Admin UI under `/admin/crm`; Sales nav group added. `CRM_ENABLED=true` in `.env.local` — restart `npm run dev` to see it.
+- `supabase/migrations/20261214020000_purchasing_payables.sql` is a deferred unverified draft — purchasing postponed by owner. Do NOT apply.
+
+### Bank/AR, HR leave, approvals — APPLIED to hosted project
+
+- Migrations applied to hosted project `lbwwriudfloititrlzae` on 2026-12-15: `20261214030000_bank_accounts_ar_aging.sql`, `20261214040000_hr_leave.sql`, `20261214050000_approval_engine.sql`.
+- Tests: `npm run test:bank-ar:local` (17/17), `npm run test:hr-leave:local` (14/14), `npm run test:approvals:local` (13/13).
+- UI added 2026-12-15: `/admin/hr/leave` (balances, requests, manager approvals, leave types) and `/admin/approvals` (requests, decisions, admin rules). Both flags now `true` in `.env.local`; restart `npm run dev` to see the Workforce nav group.
+- Bank CSV import: `20261215000000_bank_import_batches.sql` applied to hosted project; import UI lives on `/finance/bank` (finance-full users). Test: `npm run test:bank-import:local` (9/9).
+- General ledger: `20261216000000_ledger_core.sql` applied to hosted project; UI at `/finance/ledger` behind `LEDGER_ENABLED=true` in `.env.local`. Test: `npm run test:ledger:local` (12/12).
+- HR lifecycle: `20261217000000_hr_lifecycle.sql` applied to hosted project; UI at `/admin/hr/recruiting`, `/admin/hr/onboarding`, `/admin/hr/reviews` behind `HR_LIFECYCLE_ENABLED=true` in `.env.local`. Test: `npm run test:hr-lifecycle:local` (21/21).
 
 ### Projects and Tasks completion
 

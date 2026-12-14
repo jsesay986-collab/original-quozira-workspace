@@ -7,6 +7,7 @@ import {
 } from "@/components/app-shell";
 import { requireFinanceAccess, userHasFinanceAccess } from "@/lib/finance/access";
 import { isBankAccountsEnabled } from "@/lib/finance/bank-availability";
+import { isLedgerEnabled } from "@/lib/finance/ledger-availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isPhase7Enabled } from "@/lib/phase7/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -57,6 +58,8 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
     { href: "/finance/payments", label: "Payments", icon: "credit-card" },
     { href: "/finance/expenses", label: "Expenses", icon: "receipt" },
     { href: "/finance/categories", label: "Categories", icon: "tags" },
+    { href: "/finance/budgets", label: "Budgets", icon: "bar-chart" },
+    { href: "/finance/reports", label: "Reports", icon: "scroll" },
   ];
   if (phase6Enabled && profile.role !== "accountant") {
     financeItems.push({
@@ -76,6 +79,13 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
       { href: "/finance/bank", label: "Bank accounts", icon: "wallet" },
       { href: "/finance/aging", label: "Receivables aging", icon: "bar-chart" }
     );
+  }
+  if (isLedgerEnabled()) {
+    financeItems.push({
+      href: "/finance/ledger",
+      label: "General ledger",
+      icon: "scroll",
+    });
   }
   if (canEdit) {
     financeItems.push({

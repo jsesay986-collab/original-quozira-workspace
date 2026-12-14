@@ -16,6 +16,11 @@ import { isPhase8Enabled } from "@/lib/phase8/availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
 import { isDepartmentsEnabled } from "@/lib/departments/availability";
 import { isCrmEnabled } from "@/lib/crm/availability";
+import { isHrLeaveEnabled } from "@/lib/hr/leave-availability";
+import { isApprovalsEnabled } from "@/lib/approvals/availability";
+import { isHrLifecycleEnabled } from "@/lib/hr/lifecycle-availability";
+import { isOfficeAdminEnabled } from "@/lib/office/availability";
+import { isPurchasingEnabled } from "@/lib/purchasing/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutWorkspaceUser } from "./actions";
 
@@ -76,6 +81,14 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       ],
     },
   ];
+
+  if (canManageWorkspace) {
+    navGroups[0].items.splice(1, 0, {
+      href: "/admin/executive",
+      label: "Executive",
+      icon: "bar-chart",
+    });
+  }
 
   if (phase6Enabled) {
     navGroups[0].items.push({
@@ -198,6 +211,87 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
           href: "/admin/crm/contracts",
           label: "Contracts",
           icon: "scroll",
+        },
+      ],
+    });
+  }
+
+  const workforceItems: AppNavItem[] = [];
+  if (isHrLeaveEnabled()) {
+    workforceItems.push({
+      href: "/admin/hr/leave",
+      label: "Leave",
+      icon: "clock",
+    });
+  }
+  if (isHrLifecycleEnabled()) {
+    workforceItems.push(
+      {
+        href: "/admin/hr/recruiting",
+        label: "Recruiting",
+        icon: "users",
+      },
+      {
+        href: "/admin/hr/onboarding",
+        label: "Onboarding",
+        icon: "clipboard",
+      },
+      {
+        href: "/admin/hr/reviews",
+        label: "Reviews",
+        icon: "bar-chart",
+      }
+    );
+  }
+  if (isApprovalsEnabled()) {
+    workforceItems.push({
+      href: "/admin/approvals",
+      label: "Approvals",
+      icon: "clipboard-check",
+    });
+  }
+  if (isOfficeAdminEnabled()) {
+    workforceItems.push(
+      {
+        href: "/admin/office",
+        label: "Meetings",
+        icon: "calendar",
+      },
+      {
+        href: "/admin/office/assets",
+        label: "Assets",
+        icon: "briefcase",
+      },
+      {
+        href: "/admin/office/policies",
+        label: "Policies",
+        icon: "scroll",
+      }
+    );
+  }
+  if (workforceItems.length > 0) {
+    navGroups.push({ label: "Workforce", items: workforceItems });
+  }
+
+  if (isPurchasingEnabled()) {
+    navGroups.push({
+      label: "Purchasing",
+      items: [
+        {
+          href: "/admin/purchasing",
+          label: "Requests",
+          icon: "clipboard",
+          exact: true,
+        },
+        {
+          href: "/admin/purchasing/bills",
+          label: "Bills & payments",
+          icon: "receipt",
+        },
+        {
+          href: "/admin/purchasing/suppliers",
+          label: "Suppliers",
+          icon: "users",
         },
       ],
     });

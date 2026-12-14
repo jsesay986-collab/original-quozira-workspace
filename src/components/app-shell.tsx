@@ -19,6 +19,7 @@ import {
   Clock3,
   ClipboardCheck,
   Building2,
+  CalendarDays,
   Activity,
   Bell,
   UserRoundCog,
@@ -55,6 +56,7 @@ export type AppIconName =
   | "bar-chart"
   | "briefcase"
   | "building"
+  | "calendar"
   | "clipboard"
   | "clipboard-check"
   | "clock"
@@ -76,6 +78,7 @@ const icons: Record<AppIconName, LucideIcon> = {
   "bar-chart": BarChart3,
   briefcase: BriefcaseBusiness,
   building: Building2,
+  calendar: CalendarDays,
   clipboard: ClipboardList,
   "clipboard-check": ClipboardCheck,
   clock: Clock3,

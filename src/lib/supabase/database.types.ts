@@ -128,6 +128,71 @@ export type ApprovalRequestStatus =
   | "approved"
   | "rejected"
   | "cancelled";
+export type HrJobOpeningStatus = "draft" | "open" | "on_hold" | "closed";
+export type HrCandidateStage =
+  | "applied"
+  | "screening"
+  | "interview"
+  | "offer"
+  | "hired"
+  | "rejected"
+  | "withdrawn";
+export type HrOnboardingCategory =
+  | "general"
+  | "it"
+  | "hr"
+  | "finance"
+  | "compliance";
+export type HrReviewStatus = "draft" | "submitted" | "acknowledged";
+export type OfficeAssetStatus =
+  | "in_stock"
+  | "assigned"
+  | "in_repair"
+  | "retired";
+export type OfficeAssetCategory =
+  | "equipment"
+  | "furniture"
+  | "vehicle"
+  | "device"
+  | "other";
+export type OfficeMeetingStatus = "scheduled" | "completed" | "cancelled";
+export type OfficeRsvp = "pending" | "accepted" | "declined";
+export type OfficePolicyCategory =
+  | "general"
+  | "hr"
+  | "finance"
+  | "security"
+  | "it"
+  | "compliance"
+  | "announcement";
+export type OfficePolicyStatus = "draft" | "published" | "archived";
+export type PurchaseRequestStatus =
+  | "draft"
+  | "submitted"
+  | "pending_manager"
+  | "pending_finance"
+  | "approved"
+  | "rejected"
+  | "ordered"
+  | "received"
+  | "closed";
+export type PurchaseUrgency = "low" | "normal" | "high" | "urgent";
+export type SupplierBillStatus =
+  | "draft"
+  | "pending_approval"
+  | "approved"
+  | "partially_paid"
+  | "paid"
+  | "void";
+export type SupplierPaymentMethod =
+  | "bank_transfer"
+  | "card"
+  | "mobile_money"
+  | "cash"
+  | "cheque"
+  | "other";
+export type SupplierStatus = "active" | "inactive";
+export type FinanceBudgetStatus = "draft" | "approved" | "closed";
 export type NotificationType =
   | "ticket_created"
   | "ticket_updated"
@@ -483,6 +548,7 @@ export type Database = {
           reconciled_at: string | null;
           reconciled_by: string | null;
           notes: string | null;
+          import_batch_id: string | null;
           created_by: string;
           updated_by: string;
           created_at: string;
@@ -502,6 +568,7 @@ export type Database = {
           reconciled_at?: string | null;
           reconciled_by?: string | null;
           notes?: string | null;
+          import_batch_id?: string | null;
           created_by: string;
           updated_by: string;
           created_at?: string;
@@ -520,8 +587,143 @@ export type Database = {
           reconciled_at?: string | null;
           reconciled_by?: string | null;
           notes?: string | null;
+          import_batch_id?: string | null;
           updated_by?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      bank_import_batches: {
+        Row: {
+          id: string;
+          bank_account_id: string;
+          file_name: string;
+          row_count: number;
+          imported_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          bank_account_id: string;
+          file_name: string;
+          row_count: number;
+          imported_by: string;
+          created_at?: string;
+        };
+        Update: {
+          bank_account_id?: string;
+          file_name?: string;
+          row_count?: number;
+          imported_by?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      ledger_accounts: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          account_type: string;
+          is_active: boolean;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          name: string;
+          account_type: string;
+          is_active?: boolean;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          name?: string;
+          account_type?: string;
+          is_active?: boolean;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      journal_entries: {
+        Row: {
+          id: string;
+          entry_number: string;
+          entry_date: string;
+          description: string;
+          reference: string | null;
+          status: string;
+          posted_by: string | null;
+          posted_at: string | null;
+          currency: string;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          entry_number?: string;
+          entry_date: string;
+          description: string;
+          reference?: string | null;
+          status?: string;
+          posted_by?: string | null;
+          posted_at?: string | null;
+          currency?: string;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          entry_date?: string;
+          description?: string;
+          reference?: string | null;
+          status?: string;
+          posted_by?: string | null;
+          posted_at?: string | null;
+          currency?: string;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      journal_lines: {
+        Row: {
+          id: string;
+          journal_entry_id: string;
+          ledger_account_id: string;
+          debit: number;
+          credit: number;
+          memo: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          journal_entry_id: string;
+          ledger_account_id: string;
+          debit?: number;
+          credit?: number;
+          memo?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          journal_entry_id?: string;
+          ledger_account_id?: string;
+          debit?: number;
+          credit?: number;
+          memo?: string | null;
         };
         Relationships: [];
       };
@@ -596,6 +798,662 @@ export type Database = {
           reviewed_by?: string | null;
           reviewed_at?: string | null;
           review_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      hr_job_openings: {
+        Row: {
+          id: string;
+          title: string;
+          department: string | null;
+          description: string | null;
+          status: HrJobOpeningStatus;
+          hiring_manager_id: string | null;
+          opened_at: string | null;
+          closed_at: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          department?: string | null;
+          description?: string | null;
+          status?: HrJobOpeningStatus;
+          hiring_manager_id?: string | null;
+          opened_at?: string | null;
+          closed_at?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          department?: string | null;
+          description?: string | null;
+          status?: HrJobOpeningStatus;
+          hiring_manager_id?: string | null;
+          opened_at?: string | null;
+          closed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      hr_candidates: {
+        Row: {
+          id: string;
+          job_opening_id: string | null;
+          full_name: string;
+          email: string | null;
+          phone: string | null;
+          position: string;
+          source: string | null;
+          stage: HrCandidateStage;
+          stage_note: string | null;
+          employee_id: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_opening_id?: string | null;
+          full_name: string;
+          email?: string | null;
+          phone?: string | null;
+          position: string;
+          source?: string | null;
+          stage?: HrCandidateStage;
+          stage_note?: string | null;
+          employee_id?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          job_opening_id?: string | null;
+          full_name?: string;
+          email?: string | null;
+          phone?: string | null;
+          position?: string;
+          source?: string | null;
+          stage?: HrCandidateStage;
+          stage_note?: string | null;
+          employee_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      hr_onboarding_items: {
+        Row: {
+          id: string;
+          employee_id: string;
+          label: string;
+          category: HrOnboardingCategory;
+          is_done: boolean;
+          is_required: boolean;
+          due_date: string | null;
+          completed_at: string | null;
+          completed_by: string | null;
+          sort_order: number;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          label: string;
+          category?: HrOnboardingCategory;
+          is_done?: boolean;
+          is_required?: boolean;
+          due_date?: string | null;
+          completed_at?: string | null;
+          completed_by?: string | null;
+          sort_order?: number;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          label?: string;
+          category?: HrOnboardingCategory;
+          is_done?: boolean;
+          is_required?: boolean;
+          due_date?: string | null;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      hr_performance_reviews: {
+        Row: {
+          id: string;
+          employee_id: string;
+          reviewer_id: string;
+          review_period: string;
+          rating: number | null;
+          goals: string | null;
+          strengths: string | null;
+          improvements: string | null;
+          status: HrReviewStatus;
+          submitted_at: string | null;
+          acknowledged_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          employee_id: string;
+          reviewer_id: string;
+          review_period: string;
+          rating?: number | null;
+          goals?: string | null;
+          strengths?: string | null;
+          improvements?: string | null;
+          status?: HrReviewStatus;
+          submitted_at?: string | null;
+          acknowledged_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          rating?: number | null;
+          goals?: string | null;
+          strengths?: string | null;
+          improvements?: string | null;
+          status?: HrReviewStatus;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_assets: {
+        Row: {
+          id: string;
+          name: string;
+          category: OfficeAssetCategory;
+          serial_number: string | null;
+          status: OfficeAssetStatus;
+          assigned_to: string | null;
+          purchase_date: string | null;
+          notes: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category?: OfficeAssetCategory;
+          serial_number?: string | null;
+          status?: OfficeAssetStatus;
+          assigned_to?: string | null;
+          purchase_date?: string | null;
+          notes?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          category?: OfficeAssetCategory;
+          serial_number?: string | null;
+          status?: OfficeAssetStatus;
+          assigned_to?: string | null;
+          purchase_date?: string | null;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_meetings: {
+        Row: {
+          id: string;
+          title: string;
+          description: string | null;
+          starts_at: string;
+          ends_at: string;
+          location: string | null;
+          meeting_link: string | null;
+          status: OfficeMeetingStatus;
+          organizer_id: string;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string | null;
+          starts_at: string;
+          ends_at: string;
+          location?: string | null;
+          meeting_link?: string | null;
+          status?: OfficeMeetingStatus;
+          organizer_id: string;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          starts_at?: string;
+          ends_at?: string;
+          location?: string | null;
+          meeting_link?: string | null;
+          status?: OfficeMeetingStatus;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_meeting_attendees: {
+        Row: {
+          id: string;
+          meeting_id: string;
+          profile_id: string;
+          rsvp: OfficeRsvp;
+          note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          meeting_id: string;
+          profile_id: string;
+          rsvp?: OfficeRsvp;
+          note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          rsvp?: OfficeRsvp;
+          note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_policies: {
+        Row: {
+          id: string;
+          title: string;
+          category: OfficePolicyCategory;
+          body: string;
+          version: number;
+          effective_date: string;
+          status: OfficePolicyStatus;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          category?: OfficePolicyCategory;
+          body: string;
+          version?: number;
+          effective_date?: string;
+          status?: OfficePolicyStatus;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          category?: OfficePolicyCategory;
+          body?: string;
+          version?: number;
+          effective_date?: string;
+          status?: OfficePolicyStatus;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      office_policy_acknowledgements: {
+        Row: {
+          id: string;
+          policy_id: string;
+          profile_id: string;
+          policy_version: number;
+          acknowledged_at: string;
+        };
+        Insert: {
+          id?: string;
+          policy_id: string;
+          profile_id?: string;
+          policy_version: number;
+          acknowledged_at?: string;
+        };
+        Update: {
+          acknowledged_at?: string;
+        };
+        Relationships: [];
+      };
+      purchasing_sequences: {
+        Row: {
+          document_type: string;
+          prefix: string;
+          current_number: number;
+        };
+        Insert: {
+          document_type: string;
+          prefix: string;
+          current_number?: number;
+        };
+        Update: {
+          prefix?: string;
+          current_number?: number;
+        };
+        Relationships: [];
+      };
+      suppliers: {
+        Row: {
+          id: string;
+          name: string;
+          contact_name: string | null;
+          email: string | null;
+          phone: string | null;
+          website: string | null;
+          country: string | null;
+          currency: string;
+          payment_terms: string | null;
+          status: SupplierStatus;
+          notes: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          contact_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          country?: string | null;
+          currency?: string;
+          payment_terms?: string | null;
+          status?: SupplierStatus;
+          notes?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          contact_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          website?: string | null;
+          country?: string | null;
+          currency?: string;
+          payment_terms?: string | null;
+          status?: SupplierStatus;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      supplier_payment_details: {
+        Row: {
+          supplier_id: string;
+          bank_name: string | null;
+          account_name: string | null;
+          account_number: string | null;
+          iban: string | null;
+          swift_bic: string | null;
+          notes: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          supplier_id: string;
+          bank_name?: string | null;
+          account_name?: string | null;
+          account_number?: string | null;
+          iban?: string | null;
+          swift_bic?: string | null;
+          notes?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          bank_name?: string | null;
+          account_name?: string | null;
+          account_number?: string | null;
+          iban?: string | null;
+          swift_bic?: string | null;
+          notes?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      purchase_requests: {
+        Row: {
+          id: string;
+          request_number: string;
+          requester_id: string;
+          department: string | null;
+          description: string;
+          quantity: number | null;
+          estimated_cost: number | null;
+          currency: string;
+          business_reason: string;
+          urgency: PurchaseUrgency;
+          preferred_supplier_id: string | null;
+          status: PurchaseRequestStatus;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_number: string;
+          requester_id: string;
+          department?: string | null;
+          description: string;
+          quantity?: number | null;
+          estimated_cost?: number | null;
+          currency?: string;
+          business_reason: string;
+          urgency?: PurchaseUrgency;
+          preferred_supplier_id?: string | null;
+          status?: PurchaseRequestStatus;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          department?: string | null;
+          description?: string;
+          quantity?: number | null;
+          estimated_cost?: number | null;
+          currency?: string;
+          business_reason?: string;
+          urgency?: PurchaseUrgency;
+          preferred_supplier_id?: string | null;
+          status?: PurchaseRequestStatus;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      supplier_bills: {
+        Row: {
+          id: string;
+          supplier_id: string;
+          bill_reference: string;
+          purchase_request_id: string | null;
+          category: string | null;
+          amount: number;
+          currency: string;
+          issue_date: string;
+          due_date: string;
+          amount_paid: number;
+          status: SupplierBillStatus;
+          notes: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          supplier_id: string;
+          bill_reference: string;
+          purchase_request_id?: string | null;
+          category?: string | null;
+          amount: number;
+          currency?: string;
+          issue_date: string;
+          due_date: string;
+          amount_paid?: number;
+          status?: SupplierBillStatus;
+          notes?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          supplier_id?: string;
+          bill_reference?: string;
+          purchase_request_id?: string | null;
+          category?: string | null;
+          amount?: number;
+          currency?: string;
+          issue_date?: string;
+          due_date?: string;
+          amount_paid?: number;
+          status?: SupplierBillStatus;
+          notes?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      supplier_payments: {
+        Row: {
+          id: string;
+          supplier_id: string;
+          bill_id: string | null;
+          amount: number;
+          currency: string;
+          paid_on: string;
+          method: SupplierPaymentMethod;
+          reference: string | null;
+          notes: string | null;
+          recorded_by: string;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          supplier_id: string;
+          bill_id?: string | null;
+          amount: number;
+          currency?: string;
+          paid_on: string;
+          method: SupplierPaymentMethod;
+          reference?: string | null;
+          notes?: string | null;
+          recorded_by: string;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          supplier_id?: string;
+          bill_id?: string | null;
+          amount?: number;
+          currency?: string;
+          paid_on?: string;
+          method?: SupplierPaymentMethod;
+          reference?: string | null;
+          notes?: string | null;
+          updated_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      finance_budgets: {
+        Row: {
+          id: string;
+          name: string;
+          budget_year: number;
+          budget_month: number | null;
+          expense_category_id: string | null;
+          amount: number;
+          currency: string;
+          status: FinanceBudgetStatus;
+          notes: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          budget_year: number;
+          budget_month?: number | null;
+          expense_category_id?: string | null;
+          amount: number;
+          currency?: string;
+          status?: FinanceBudgetStatus;
+          notes?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          created_by: string;
+          updated_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          budget_year?: number;
+          budget_month?: number | null;
+          expense_category_id?: string | null;
+          amount?: number;
+          currency?: string;
+          status?: FinanceBudgetStatus;
+          notes?: string | null;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          updated_by?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -2386,6 +3244,10 @@ export type Database = {
           remaining_days: number;
         }[];
       };
+      hr_start_onboarding: {
+        Args: { target_employee_id: string };
+        Returns: number;
+      };
       find_approval_rule: {
         Args: { target_entity_type: string; target_amount?: number | null };
         Returns: {
@@ -2394,11 +3256,27 @@ export type Database = {
           rule_name: string;
         }[];
       };
+      ledger_trial_balance: {
+        Args: { target_date?: string };
+        Returns: {
+          ledger_account_id: string;
+          account_code: string;
+          account_name: string;
+          account_type: string;
+          debit_total: number;
+          credit_total: number;
+          balance: number;
+        }[];
+      };
       create_starter_departments: {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
       next_contract_number: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      next_purchase_request_number: {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };

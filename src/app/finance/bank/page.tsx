@@ -1,5 +1,6 @@
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
+import { BankImportForm } from "@/app/finance/bank/import-form";
 import {
   createBankAccount,
   createBankTransaction,
@@ -185,6 +186,10 @@ export default async function BankPage({ searchParams }: BankPageProps) {
             </div>
           </form>
         </section>
+      )}
+
+      {canEdit && accounts.some((account) => account.is_active) && (
+        <BankImportForm accounts={accounts} />
       )}
 
       {canEdit && (

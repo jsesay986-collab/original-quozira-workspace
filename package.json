@@ -19,8 +19,15 @@
     "test:crm:local": "node scripts/test-crm-pglite.mjs",
     "test:crm-contracts:local": "node scripts/test-crm-contracts-pglite.mjs",
     "test:bank-ar:local": "node scripts/test-bank-ar-pglite.mjs",
+    "test:bank-import:local": "node scripts/test-bank-import-pglite.mjs",
+    "test:ledger:local": "node scripts/test-ledger-pglite.mjs",
     "test:hr-leave:local": "node scripts/test-hr-leave-pglite.mjs",
+    "test:hr-lifecycle:local": "node scripts/test-hr-lifecycle-pglite.mjs",
+    "test:office-admin:local": "node scripts/test-office-admin-pglite.mjs",
+    "test:purchasing:local": "node scripts/test-purchasing-pglite.mjs",
+    "test:budgets:local": "node scripts/test-budgets-pglite.mjs",
     "test:approvals:local": "node scripts/test-approvals-pglite.mjs",
+    "test:office-policies:local": "node scripts/test-office-policies-pglite.mjs",
     "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

@@ -2,15 +2,32 @@
 
 ## Current phase
 
-### CRM pipeline — local draft with working UI (leads, opportunities, contracts, activities)
+### CRM pipeline — applied to hosted project, UI live behind flag
 
 - Blueprint gap-analysis module 1: sales/CRM coverage.
-- Migrations (drafts, not applied): `supabase/migrations/20261214000000_crm_pipeline.sql` (leads, opportunities, activities) and `supabase/migrations/20261214010000_crm_contracts.sql` (contracts + `CTR-YYYY-NNNNN` numbering).
+- Migrations **applied to hosted project `lbwwriudfloititrlzae`** (verified 2026-12-15 via SQL Editor, "Success. No rows returned" each): `supabase/migrations/20261214000000_crm_pipeline.sql` (leads, opportunities, activities) and `supabase/migrations/20261214010000_crm_contracts.sql` (contracts + `CTR-YYYY-NNNNN` numbering). Verification query confirmed all 11 new tables exist.
 - Tests: `npm run test:crm:local` passed 17/17; `npm run test:crm-contracts:local` passed 12/12 PGlite assertions.
 - Admin UI behind `CRM_ENABLED=false`: `/admin/crm` overview with pipeline stats and activity log, `/admin/crm/leads` + lead detail (status pipeline, won→client link, lost→reason, activity timeline), `/admin/crm/opportunities` (pipeline cards with stage/probability/follow-up updates), `/admin/crm/contracts` (auto-numbered contracts with status workflow). Staff can view and log activities; only super_admin/admin/manager create and update records.
 - Sales navigation group added to the admin shell, gated by the flag.
-- No CRM migration is applied to any hosted project; the flag stays off until S1 review.
+- `CRM_ENABLED=true` set in `.env.local`; Sales nav visible after dev-server restart.
 - Deferred by owner decision: `supabase/migrations/20261214020000_purchasing_payables.sql` exists as an unverified draft (suppliers, purchase requests, bills, payments, finance-gated bank details) — do not apply or test until the purchasing module is scheduled.
+
+### Bank accounts, receivables aging, HR leave, approvals — applied to hosted project
+
+- Blueprint gap-analysis modules 4–6.
+- Migrations **applied to hosted project `lbwwriudfloititrlzae`** (verified 2026-12-15): `20261214030000_bank_accounts_ar_aging.sql`, `20261214040000_hr_leave.sql`, `20261214050000_approval_engine.sql`. `20261214020000_purchasing_payables.sql` remains an unverified draft — NOT applied, per owner decision.
+- `supabase/migrations/20261214030000_bank_accounts_ar_aging.sql` — `bank_accounts` + `bank_transactions` (signed amounts, categories, optional invoice/payment matching, reconcile lock + audit) and `finance_ar_aging(date)` RPC with current/1-30/31-60/61-90/90+ buckets. AAL2 finance-gated (`has_finance_access`). Test: `npm run test:bank-ar:local` — 17/17 PGlite assertions.
+- `supabase/migrations/20261214040000_hr_leave.sql` — `leave_types` (seeded: annual/sick/unpaid/other), `leave_requests` with overlap guard, self-service vs manager approval workflow, no self-approval, `hr_leave_usage` balance function, audit on status changes. Test: `npm run test:hr-leave:local` — 14/14 assertions.
+- `supabase/migrations/20261214050000_approval_engine.sql` — `approval_rules` (entity type + amount-range → approver role, admin-managed) and `approval_requests` (one pending per entity, no self-decision, decided requests immutable, audit). `find_approval_rule` RPC. Test: `npm run test:approvals:local` — 13/13 assertions.
+- HR leave UI added: `/admin/hr/leave` — balances via `hr_leave_usage`, self-service requests, manager approval queue (approve/reject + note), leave type admin; all staff see the Workforce nav group. `APPROVALS_ENABLED` UI added: `/admin/approvals` — raise requests, manager decision queue, admin-managed routing rules.
+- Flags in `.env.local`: `BANK_ACCOUNTS_ENABLED=true`, `CRM_ENABLED=true`, `HR_LEAVE_ENABLED=true`, `APPROVALS_ENABLED=true` — all four modules live after dev-server restart.
+- Finance UI behind `BANK_ACCOUNTS_ENABLED`: `/finance/bank` (accounts with live balances, transaction entry with invoice matching, reconcile/unreconcile, edit) and `/finance/aging` (per-currency AR aging buckets, by-client and invoice detail, as-of date picker); nav items gated in `src/app/finance/layout.tsx`.
+- Bank statement CSV import added: `20261215000000_bank_import_batches.sql` (**applied to hosted project** 202612-15) adds `bank_import_batches` + `bank_transactions.import_batch_id`; client-side CSV parser with column auto-detection, debit/credit support, preview, and bulk import on `/finance/bank`. Test: `npm run test:bank-import:local` — 9/9 PGlite assertions.
+- Double-entry ledger added: `20261216000000_ledger_core.sql` (**applied to hosted project**) — `ledger_accounts` (chart of accounts, seeded starter CoA), `journal_entries` (auto `JE-YYYY-NNNNN` numbering, draft→posted→void workflow, balanced-posting enforcement, posted entries immutable) and `journal_lines` (draft-only edits, exactly one of debit/credit per line). `ledger_trial_balance(date)` RPC. Full audit triggers. Test: `npm run test:ledger:local` — 12/12 PGlite assertions.
+- Ledger UI behind `LEDGER_ENABLED` (now `true` in `.env.local`): `/finance/ledger` — dynamic-line journal entry form with live balance check, draft line management, post/void/delete, chart of accounts CRUD, trial balance with as-of picker.
+- HR lifecycle added: `20261217000000_hr_lifecycle.sql` (**applied to hosted project**) — `hr_job_openings` (draft/open/on_hold/closed), `hr_candidates` (7-stage pipeline, hired requires employee link, final stages immutable), `hr_onboarding_items` (per-employee checklist, `hr_start_onboarding` seeds an 8-item template idempotently), `hr_performance_reviews` (draft→submitted→acknowledged, no self-review, employees can only acknowledge). Test: `npm run test:hr-lifecycle:local` — 21/21 PGlite assertions.
+- HR lifecycle UI behind `HR_LIFECYCLE_ENABLED` (now `true` in `.env.local`): `/admin/hr/recruiting`, `/admin/hr/onboarding`, `/admin/hr/reviews` in the Workforce nav group.
+- `database.types.ts` extended with the new tables and RPC signatures.
 
 ### Projects and Tasks completion — local implementation
 

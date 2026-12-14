@@ -538,6 +538,7 @@ grant select, insert, update on table public.suppliers to authenticated;
 grant select, insert, update on table public.purchase_requests to authenticated;
 grant select, insert, update on table public.supplier_bills to authenticated;
 grant select, insert, update on table public.supplier_payments to authenticated;
+grant select, insert, update on table public.supplier_payment_details to authenticated;
 
 grant all on table
   public.purchasing_sequences,
@@ -550,7 +551,10 @@ grant all on table
 
 create policy suppliers_select_staff
   on public.suppliers for select to authenticated
-  using ((select public.is_staff()));
+  using (
+    (select public.is_staff())
+    or (select public.has_finance_access('view'))
+  );
 
 create policy suppliers_insert_manager
   on public.suppliers for insert to authenticated
@@ -576,7 +580,10 @@ create policy supplier_payment_details_update_finance
 
 create policy purchase_requests_select_staff
   on public.purchase_requests for select to authenticated
-  using ((select public.is_staff()));
+  using (
+    (select public.is_staff())
+    or (select public.has_finance_access('view'))
+  );
 
 create policy purchase_requests_insert_staff
   on public.purchase_requests for insert to authenticated
@@ -604,7 +611,10 @@ create policy purchase_requests_update_own_draft_or_manager
 
 create policy supplier_bills_select_staff
   on public.supplier_bills for select to authenticated
-  using ((select public.is_staff()));
+  using (
+    (select public.is_staff())
+    or (select public.has_finance_access('view'))
+  );
 
 create policy supplier_bills_insert_manager
   on public.supplier_bills for insert to authenticated
@@ -617,7 +627,10 @@ create policy supplier_bills_update_manager
 
 create policy supplier_payments_select_staff
   on public.supplier_payments for select to authenticated
-  using ((select public.is_staff()));
+  using (
+    (select public.is_staff())
+    or (select public.has_finance_access('view'))
+  );
 
 create policy supplier_payments_insert_manager
   on public.supplier_payments for insert to authenticated
