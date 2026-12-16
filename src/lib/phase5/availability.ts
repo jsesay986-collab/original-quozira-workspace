@@ -3,7 +3,7 @@ import "server-only";
 import { isChatIntegrationConfigured } from "./chat";
 
 export function isPhase5Enabled(): boolean {
-  return process.env.PHASE5_ENABLED === "true";
+  return process.env.PHASE5_ENABLED !== "false";
 }
 
 export function areTicketAttachmentsEnabled(): boolean {

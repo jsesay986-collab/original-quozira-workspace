@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": ".next"
+		},
+		{
+			"path": "docs"
+		},
+		{
+			"path": "node_modules"
+		},
+		{
+			"path": "public"
+		},
+		{
+			"path": "scripts"
+		},
+		{
+			"path": "src"
+		},
+		{
+			"path": "supabase"
+		}
+	]
+}
