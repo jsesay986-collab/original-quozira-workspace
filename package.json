@@ -12,6 +12,7 @@
     "cap:open:ios": "npx cap open ios",
     "cap:build:android": "npx cap build android",
     "cap:build:ios": "npx cap build ios",
+    "android:download": "node scripts/build-android-download.mjs",
     "test:phase4:local": "node scripts/test-phase4-pglite.mjs",
     "test:staff-mfa:local": "node scripts/test-staff-mfa-pglite.mjs",
     "test:phase5-attachments:local": "node scripts/test-phase5-attachments-pglite.mjs",

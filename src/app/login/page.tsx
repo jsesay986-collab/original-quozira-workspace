@@ -60,6 +60,19 @@ async function LoginContent({
           </p>
         )}
         <LoginForm />
+        <div className="mt-5 border-t border-slate-200 pt-4 text-center">
+          <a
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--brand-radius-sm)] border border-[var(--brand-blue)] px-4 py-2.5 text-sm font-medium text-[var(--brand-blue)] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-blue)]"
+            href="/downloads/quozira-workspace.apk"
+            download
+          >
+            Download the Android app (APK)
+          </a>
+          <p className="mt-2 text-xs leading-5 text-zinc-600">
+            On Android, open the downloaded file and allow installs from this
+            browser if prompted.
+          </p>
+        </div>
       </section>
     </main>
   );

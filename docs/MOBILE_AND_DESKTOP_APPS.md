@@ -79,29 +79,23 @@ The app will load from `http://localhost:3000` - make sure your dev server is ru
 ### Android
 
 1. Deploy your Next.js app to production (e.g., Vercel, self-hosted)
-2. Set the production URL:
+2. Build an installable APK configured to open the deployed workspace:
    ```bash
-   # Windows
-   set CAPACITOR_SERVER_URL=https://your-app.vercel.app
-
-   # macOS/Linux
-   export CAPACITOR_SERVER_URL=https://your-app.vercel.app
+   npm run android:download
    ```
+   This syncs the production URL (default:
+   `https://original-quozira-workspace.vercel.app`), builds a debug-signed APK,
+   and places it at `public/downloads/quozira-workspace.apk`. Set
+   `CAPACITOR_SERVER_URL` to override the website URL. Include the generated APK
+   in the website deployment for `/downloads/quozira-workspace.apk` to be
+   available.
+3. On an Android phone, open the website, tap **Download the Android app (APK)**
+   on the sign-in page, then open the downloaded file to install it. Android may
+   ask you to allow installs from the browser.
 
-3. Sync Capacitor with the production URL:
-   ```bash
-   npm run cap:sync
-   ```
-
-4. Open in Android Studio:
-   ```bash
-   npm run cap:open:android
-   ```
-
-5. In Android Studio:
-   - Build → Generate Signed Bundle/APK
-   - Follow the signing wizard to create a release build
-   - Or use Build → Build Bundle(s) / APK(s) → Build APK(s)
+This download is a debug-signed APK intended for direct installation/testing,
+not Google Play distribution. Keep using the same signing key for app updates;
+installing an APK signed with a different key over an existing app will fail.
 
 ### iOS (Mac only)
 
@@ -128,7 +122,8 @@ Configuration is in `capacitor.config.ts`:
 
 ### Environment Variables
 
-- `CAPACITOR_SERVER_URL`: Optional. If not set, defaults to `http://localhost:3000` for development
+- `CAPACITOR_SERVER_URL`: Optional. Development uses the configured local server;
+  `npm run android:download` defaults to the production workspace URL.
 
 For production, set this to your deployed URL before syncing Capacitor.
 

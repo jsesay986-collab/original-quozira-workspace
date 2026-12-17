@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
   // Android configuration
   android: {
     // Configure Android WebView settings if needed
-    webContentsDebuggingEnabled: true // Set to false for production
+    webContentsDebuggingEnabled: process.env.CAPACITOR_DEBUG !== 'false'
   }
 };
 
