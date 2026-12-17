@@ -55,6 +55,15 @@ html {
   }
 }
 
+html,
+html *,
+html *::before,
+html *::after {
+  scroll-behavior: auto !important;
+  animation: none !important;
+  transition: none !important;
+}
+
 /* Safe area support for mobile devices (notch, home indicator) */
 @supports (padding: env(safe-area-inset-top)) {
   body {
@@ -172,14 +181,6 @@ html.native-app .auth-page {
 
 html.native-app .workspace-app-shell {
   min-height: 100dvh;
-}
-
-html.native-app *,
-html.native-app *::before,
-html.native-app *::after {
-  animation-duration: 0s !important;
-  scroll-behavior: auto !important;
-  transition-duration: 0s !important;
 }
 
 html.native-app .workspace-app-header {
