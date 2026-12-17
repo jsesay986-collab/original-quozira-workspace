@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: 'com.quozira.workspace',
   appName: 'Quozira Workspace',
   webDir: 'public',
-  bundledWebRuntime: false,
   server: {
     androidScheme: 'http',
     // For development: load from local Next.js dev server
