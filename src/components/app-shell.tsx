@@ -255,6 +255,16 @@ export function AppShell({
       ? pathname === item.href
       : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
+  const activeNavGroup =
+    navGroups.find((group) => group.items.some(isSelected)) ?? navGroups[0];
+  const activeNavItems = activeNavGroup?.items ?? [];
+  const selectedNavIndex = activeNavItems.findIndex(isSelected);
+  const primaryNavStart =
+    activeNavItems.length <= 3
+      ? 0
+      : Math.max(0, Math.min(selectedNavIndex - 1, activeNavItems.length - 3));
+  const primaryNavItems = activeNavItems.slice(primaryNavStart, primaryNavStart + 3);
+
   const sidebarContent = (mobile: boolean) => (
     <div className="flex h-full flex-col">
       <div
@@ -372,7 +382,10 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--brand-surface)] text-slate-950">
+    <div
+      className="workspace-app-shell min-h-screen bg-[var(--brand-surface)] text-slate-950"
+      data-workspace-variant={variant}
+    >
       <a
         className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
         href="#workspace-main"
@@ -408,7 +421,7 @@ export function AppShell({
       )}
 
       <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[76px]" : "lg:pl-[280px]"}`}>
-        <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+        <header className="workspace-app-header sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
           <div className="flex h-[68px] items-center justify-between px-4 sm:px-6">
             <button
               aria-expanded={!desktopCollapsed}
@@ -438,8 +451,23 @@ export function AppShell({
               <Menu aria-hidden="true" size={21} />
             </button>
 
-            <div className="flex min-w-0 items-center gap-3">
-              <PwaInstallButton />
+            <div className="workspace-header-brand flex min-w-0 items-center gap-2 lg:hidden">
+              <QuoziraLogo className="workspace-header-logo rounded-lg" size={36} />
+              <QuoziraWordmark className="workspace-header-wordmark hidden h-7 w-[96px] object-contain object-left sm:block" />
+              <div className="workspace-header-title hidden min-w-0 flex-col">
+                <span className="truncate text-sm font-bold leading-tight">
+                  Quozira Workspace
+                </span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] opacity-75">
+                  {variant === "admin" ? "Staff workspace" : "Client portal"}
+                </span>
+              </div>
+            </div>
+
+            <div className="workspace-header-actions ml-auto flex min-w-0 items-center gap-3">
+              <div className="workspace-header-install">
+                <PwaInstallButton />
+              </div>
               {notificationsHref && (
                 <Link
                   aria-label={
@@ -449,6 +477,7 @@ export function AppShell({
                   }
                   className="relative grid size-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                   href={notificationsHref}
+                  data-workspace-notifications
                   title="Notifications"
                 >
                   <Bell aria-hidden="true" size={20} />
@@ -459,11 +488,7 @@ export function AppShell({
                   )}
                 </Link>
               )}
-              <div className="flex items-center gap-2 lg:hidden">
-                <QuoziraLogo className="rounded-lg" size={36} />
-                <QuoziraWordmark className="hidden h-7 w-[96px] object-contain object-left sm:block" />
-              </div>
-              <div className="hidden text-right sm:block">
+              <div className="workspace-header-account-info hidden text-right sm:block">
                 <p className="max-w-[220px] truncate text-sm font-semibold text-slate-950">
                   {accountName}
                 </p>
@@ -471,12 +496,14 @@ export function AppShell({
                   {accountPosition || accountLabel}
                 </p>
               </div>
-              <ProfileAvatar
-                avatarPath={accountAvatarPath ?? null}
-                name={accountName}
-                profileId={accountProfileId}
-                size={40}
-              />
+              <div className="workspace-header-avatar">
+                <ProfileAvatar
+                  avatarPath={accountAvatarPath ?? null}
+                  name={accountName}
+                  profileId={accountProfileId}
+                  size={40}
+                />
+              </div>
             </div>
           </div>
         </header>
@@ -488,6 +515,33 @@ export function AppShell({
           {children}
         </main>
       </div>
+      <nav aria-label="App navigation" className="native-app-bottom-nav">
+        {primaryNavItems.map((item) => {
+          const Icon = icons[item.icon];
+          const selected = isSelected(item);
+          return (
+            <Link
+              aria-current={selected ? "page" : undefined}
+              className="native-app-tab"
+              href={item.href}
+              key={item.href}
+            >
+              <Icon aria-hidden="true" size={21} strokeWidth={selected ? 2.4 : 1.8} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          aria-expanded={mobileOpen}
+          aria-label="More navigation options"
+          className="native-app-tab"
+          onClick={() => setMobileOpen(true)}
+          type="button"
+        >
+          <Menu aria-hidden="true" size={21} />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

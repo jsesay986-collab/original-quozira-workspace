@@ -65,6 +65,170 @@ html {
   }
 }
 
+html.native-app {
+  --background: #f5f7fb;
+}
+
+html.native-app body {
+  padding-bottom: 0;
+  background: #08236a;
+  overscroll-behavior-y: contain;
+}
+
+html.native-app .workspace-app-shell {
+  min-height: 100dvh;
+}
+
+html.native-app .workspace-app-header {
+  border-color: rgb(255 255 255 / 14%);
+  background: #08236a;
+  color: #fff;
+  box-shadow: 0 5px 18px rgb(8 35 106 / 18%);
+}
+
+html.native-app .workspace-app-header > div {
+  min-height: 68px;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+html.native-app .workspace-app-header button,
+html.native-app .workspace-app-header [data-workspace-notifications] {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  box-shadow: none;
+}
+
+html.native-app .workspace-app-header button:hover,
+html.native-app .workspace-app-header [data-workspace-notifications]:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
+html.native-app .workspace-header-logo {
+  background: #fff;
+  padding: 3px;
+}
+
+html.native-app .workspace-header-wordmark,
+html.native-app .workspace-header-account-info,
+html.native-app .workspace-header-avatar,
+html.native-app .workspace-header-install {
+  display: none;
+}
+
+html.native-app .workspace-header-title {
+  display: flex;
+}
+
+html:not(.native-app) .workspace-header-actions {
+  order: 1;
+}
+
+html:not(.native-app) .workspace-header-brand {
+  order: 2;
+}
+
+html.native-app .workspace-header-actions {
+  order: 2;
+  gap: 0.5rem;
+}
+
+html.native-app .workspace-header-brand {
+  order: 1;
+}
+
+html.native-app .workspace-app-header [class*="install"],
+html.native-app .workspace-app-header [title="Install app"] {
+  display: none;
+}
+
+html.native-app #workspace-main {
+  padding: 1.4rem 1rem calc(6.75rem + env(safe-area-inset-bottom));
+}
+
+html.native-app #workspace-main h1 {
+  color: #08236a;
+  font-size: clamp(1.8rem, 7vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+html.native-app #workspace-main h2 {
+  letter-spacing: -0.02em;
+}
+
+html.native-app #workspace-main section[class*="rounded"],
+html.native-app #workspace-main div[class*="rounded"][class*="border"] {
+  border-radius: 1rem;
+}
+
+.native-app-bottom-nav {
+  display: none;
+}
+
+html.native-app .native-app-bottom-nav {
+  position: fixed;
+  z-index: 35;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0.55rem max(0.5rem, env(safe-area-inset-right))
+    calc(0.55rem + env(safe-area-inset-bottom))
+    max(0.5rem, env(safe-area-inset-left));
+  border-top: 1px solid #e4e9f2;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 -8px 24px rgb(16 24 40 / 8%);
+  backdrop-filter: blur(16px);
+}
+
+html.native-app .native-app-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: transparent;
+  color: #667085;
+  font: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.native-app .native-app-tab[aria-current="page"] {
+  color: #12345f;
+  background: #edf3ff;
+}
+
+html.native-app .native-app-tab span {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 0.15rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  html.native-app .native-app-bottom-nav {
+    display: none;
+  }
+
+  html.native-app #workspace-main {
+    padding-bottom: 2rem;
+  }
+}
+
 /* Prevent text selection on mobile for app-like feel */
 @media (hover: none) and (pointer: coarse) {
   button,

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { generateAndroidBranding } from "./generate-android-branding.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const androidDirectory = path.join(projectRoot, "android");
@@ -59,9 +60,9 @@ function run(command, args, cwd) {
     process.platform === "win32" ? process.env.ComSpec || "cmd.exe" : command,
     process.platform === "win32" ? ["/d", "/c", windowsCommand] : args,
     {
-    cwd,
-    env,
-    stdio: "inherit",
+      cwd,
+      env,
+      stdio: "inherit",
     },
   );
 
@@ -97,6 +98,7 @@ if (existsSync(downloadApk)) {
 }
 
 try {
+  await generateAndroidBranding(projectRoot);
   run(npx, ["cap", "sync", "android"], projectRoot);
   run(gradle, ["assembleDebug"], androidDirectory);
   copyFileSync(sourceApk, downloadApk);

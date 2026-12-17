@@ -85,13 +85,20 @@ The app will load from `http://localhost:3000` - make sure your dev server is ru
    ```
    This syncs the production URL (default:
    `https://original-quozira-workspace.vercel.app`), builds a debug-signed APK,
-   and places it at `public/downloads/quozira-workspace.apk`. Set
-   `CAPACITOR_SERVER_URL` to override the website URL. Include the generated APK
-   in the website deployment for `/downloads/quozira-workspace.apk` to be
-   available.
+   replaces the default Capacitor launcher and splash graphics with Quozira
+   branding, and places the APK at `public/downloads/quozira-workspace.apk`.
+   Set `CAPACITOR_SERVER_URL` to override the website URL. Include the generated
+   APK in the website deployment for `/downloads/quozira-workspace.apk` to be
+   available. Bump `versionCode` and `versionName` in
+   `android/app/build.gradle` for each published app update.
 3. On an Android phone, open the website, tap **Download the Android app (APK)**
    on the sign-in page, then open the downloaded file to install it. Android may
    ask you to allow installs from the browser.
+
+The installed Android app uses an app-specific phone header, larger page titles,
+safe-area spacing, and bottom navigation while retaining the Android status bar
+and loading the live workspace for authenticated features. The website keeps
+its regular layout.
 
 This download is a debug-signed APK intended for direct installation/testing,
 not Google Play distribution. Keep using the same signing key for app updates;
