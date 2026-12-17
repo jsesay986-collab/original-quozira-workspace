@@ -36,11 +36,11 @@ async function LoginContent({
     <main className="auth-page relative flex flex-1 items-center justify-center overflow-hidden bg-[var(--brand-navy-deep)] px-4 py-12">
       <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-blue-500/15 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-[-5rem] size-96 rounded-full bg-cyan-300/10 blur-3xl" />
-      <section className="auth-card relative w-full max-w-md rounded-[var(--brand-radius-lg)] border border-white/10 bg-white p-6 shadow-[var(--brand-shadow-menu)] sm:p-8">
+      <section className="auth-card auth-card-login relative w-full max-w-md rounded-[var(--brand-radius-lg)] border border-white/10 bg-white p-6 shadow-[var(--brand-shadow-menu)] sm:p-8">
         <div className="auth-card-heading mb-8 space-y-3">
           <div className="flex items-center gap-3">
-            <QuoziraLogo size={38} />
-            <QuoziraWordmark className="h-8 w-[116px] object-contain object-left" />
+            <QuoziraLogo size={32} />
+            <QuoziraWordmark className="h-7 w-[102px] object-contain object-left" />
           </div>
           <h1 className="text-[1.65rem] font-semibold leading-tight tracking-tight text-slate-950">
             Sign in to your account

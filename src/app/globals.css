@@ -153,6 +153,64 @@ html *::after {
     font-size: 1.45rem;
   }
 
+  .auth-card-login {
+    padding: 0.875rem;
+  }
+
+  .auth-card-login .auth-card-heading {
+    margin-bottom: 0.55rem;
+  }
+
+  .auth-card-login .auth-card-heading > :not(:first-child) {
+    margin-top: 0.4rem;
+  }
+
+  .auth-card-login .auth-card-heading h1 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .auth-card-login .auth-card-heading p {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .auth-card-login .auth-form {
+    gap: 0.45rem;
+  }
+
+  .auth-card-login .auth-input,
+  .auth-card-login .auth-submit {
+    min-height: 2.4rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .auth-card-login .auth-secondary-link {
+    min-height: 2rem;
+  }
+
+  .auth-card-login .auth-download {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+  }
+
+  .auth-card-login .auth-download a {
+    min-height: 1.75rem;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .auth-card-login .auth-download-hint {
+    display: none;
+  }
+
+  .auth-card-login .auth-download {
+    border-top: 0;
+  }
+
   .auth-download {
     margin-top: 0.85rem;
     padding-top: 0.75rem;
