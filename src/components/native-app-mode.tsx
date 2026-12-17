@@ -1,10 +1,10 @@
 "use client";
 
 import { Capacitor } from "@capacitor/core";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 export function NativeAppMode() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (!Capacitor.isNativePlatform()) {
       root.classList.remove("native-app");

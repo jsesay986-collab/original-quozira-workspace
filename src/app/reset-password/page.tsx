@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+        <main className="auth-page flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
           <p className="text-sm text-zinc-600">Checking reset link...</p>
         </main>
       }
@@ -24,8 +24,8 @@ async function ResetPasswordContent() {
   await requireAuthenticatedUser();
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
-      <section className="w-full max-w-md space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+    <main className="auth-page flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+      <section className="auth-card w-full max-w-md space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="space-y-2">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">
             Quozira Workspace

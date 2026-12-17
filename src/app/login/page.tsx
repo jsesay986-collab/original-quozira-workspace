@@ -15,7 +15,7 @@ export default function LoginPage({
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+      <main className="auth-page flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
           <p className="text-sm text-zinc-600">Preparing sign-in...</p>
         </main>
       }
@@ -33,19 +33,19 @@ async function LoginContent({
   const { error, invitation } = await searchParams;
 
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-[var(--brand-navy-deep)] px-4 py-12">
-      <div aria-hidden="true" className="absolute -left-24 -top-24 size-72 rounded-full bg-blue-500/15 blur-3xl" />
-      <div aria-hidden="true" className="absolute -bottom-32 right-[-5rem] size-96 rounded-full bg-cyan-300/10 blur-3xl" />
-      <section className="relative w-full max-w-md rounded-[var(--brand-radius-lg)] border border-white/10 bg-white p-6 shadow-[var(--brand-shadow-menu)] sm:p-8">
-        <div className="mb-8 space-y-3">
+    <main className="auth-page relative flex flex-1 items-center justify-center overflow-hidden bg-[var(--brand-navy-deep)] px-4 py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-blue-500/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-[-5rem] size-96 rounded-full bg-cyan-300/10 blur-3xl" />
+      <section className="auth-card relative w-full max-w-md rounded-[var(--brand-radius-lg)] border border-white/10 bg-white p-6 shadow-[var(--brand-shadow-menu)] sm:p-8">
+        <div className="auth-card-heading mb-8 space-y-3">
           <div className="flex items-center gap-3">
-            <QuoziraLogo size={44} />
-            <QuoziraWordmark className="h-9 w-[128px] object-contain object-left" />
+            <QuoziraLogo size={38} />
+            <QuoziraWordmark className="h-8 w-[116px] object-contain object-left" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="text-[1.65rem] font-semibold leading-tight tracking-tight text-slate-950">
             Sign in to your account
           </h1>
-          <p className="text-sm leading-6 text-zinc-600">
+          <p className="text-sm leading-5 text-zinc-600">
             Access is available to invited and activated users only.
           </p>
         </div>
@@ -60,7 +60,7 @@ async function LoginContent({
           </p>
         )}
         <LoginForm />
-        <div className="mt-5 border-t border-slate-200 pt-4 text-center">
+        <div className="auth-download mt-5 border-t border-slate-200 pt-4 text-center">
           <a
             className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--brand-radius-sm)] border border-[var(--brand-blue)] px-4 py-2.5 text-sm font-medium text-[var(--brand-blue)] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-blue)]"
             href="/downloads/quozira-workspace.apk"
@@ -68,9 +68,8 @@ async function LoginContent({
           >
             Download the Android app (APK)
           </a>
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
-            On Android, open the downloaded file and allow installs from this
-            browser if prompted.
+          <p className="auth-download-hint mt-2 text-xs leading-5 text-zinc-600">
+            Android only. Install after downloading.
           </p>
         </div>
       </section>

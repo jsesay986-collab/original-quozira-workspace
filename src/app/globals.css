@@ -65,18 +65,121 @@ html {
   }
 }
 
+.auth-page {
+  min-height: calc(
+    100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  flex: 1 0 auto;
+  padding: 1rem;
+}
+
+.auth-card {
+  width: min(100%, 26rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border-radius: 1.25rem;
+  box-shadow: 0 22px 65px rgb(9 30 66 / 16%);
+}
+
+.auth-card-heading {
+  margin-bottom: 1.25rem;
+}
+
+.auth-card-heading > :not(:first-child) {
+  margin-top: 0.65rem;
+}
+
+.auth-card-heading h1 {
+  font-size: clamp(1.45rem, 6.5vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.auth-card-heading p {
+  line-height: 1.4;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.auth-input {
+  min-height: 2.75rem;
+}
+
+.auth-submit {
+  min-height: 2.75rem;
+  font-weight: 600;
+  box-shadow: 0 5px 14px rgb(36 91 234 / 18%);
+}
+
+.auth-secondary-link {
+  min-height: 2.75rem;
+}
+
+@media (max-height: 700px) {
+  .auth-page {
+    align-items: flex-start;
+    padding-block: 0.625rem;
+  }
+
+  .auth-card {
+    padding: 1.125rem;
+  }
+
+  .auth-card-heading {
+    margin-bottom: 0.9rem;
+  }
+
+  .auth-form {
+    gap: 0.6rem;
+  }
+
+  .auth-input,
+  .auth-submit {
+    min-height: 2.65rem;
+  }
+
+  .auth-card-heading h1 {
+    font-size: 1.45rem;
+  }
+
+  .auth-download {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+  }
+}
+
 html.native-app {
   --background: #f5f7fb;
 }
 
 html.native-app body {
   padding-bottom: 0;
+  padding-right: 0;
+  padding-left: 0;
   background: #08236a;
   overscroll-behavior-y: contain;
 }
 
+html.native-app .auth-page {
+  min-height: calc(100svh - env(safe-area-inset-top));
+  padding-top: 1rem;
+  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+}
+
 html.native-app .workspace-app-shell {
   min-height: 100dvh;
+}
+
+html.native-app *,
+html.native-app *::before,
+html.native-app *::after {
+  animation-duration: 0s !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0s !important;
 }
 
 html.native-app .workspace-app-header {
@@ -146,7 +249,10 @@ html.native-app .workspace-app-header [title="Install app"] {
 }
 
 html.native-app #workspace-main {
-  padding: 1.4rem 1rem calc(6.75rem + env(safe-area-inset-bottom));
+  min-width: 0;
+  padding: 1.4rem max(1rem, env(safe-area-inset-right))
+    calc(6.75rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
 }
 
 html.native-app #workspace-main h1 {
@@ -226,6 +332,29 @@ html.native-app .native-app-tab span {
 
   html.native-app #workspace-main {
     padding-bottom: 2rem;
+  }
+}
+
+@media (max-width: 639px) {
+  #workspace-main {
+    min-width: 0;
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+}
+
+@media (max-width: 359px) {
+  .auth-page {
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .auth-card {
+    padding: 1rem;
+  }
+
+  .auth-card h1 {
+    font-size: 1.45rem;
   }
 }
 

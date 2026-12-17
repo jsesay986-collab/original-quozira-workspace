@@ -12,7 +12,7 @@ export default function MfaSetupPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 items-center justify-center bg-[var(--brand-surface)] px-4 py-12">
+        <main className="auth-page flex flex-1 items-center justify-center bg-[var(--brand-surface)] px-4 py-12">
           <p className="text-sm text-slate-600">Checking account security...</p>
         </main>
       }
@@ -36,8 +36,8 @@ async function MfaSetupContent() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-[var(--brand-surface)] px-4 py-12">
-      <section className="w-full max-w-xl space-y-6 rounded-[var(--brand-radius-lg)] border border-[var(--brand-border)] bg-white p-6 shadow-[var(--brand-shadow-card)] sm:p-8">
+    <main className="auth-page flex flex-1 items-center justify-center bg-[var(--brand-surface)] px-4 py-12">
+      <section className="auth-card w-full max-w-xl space-y-6 rounded-[var(--brand-radius-lg)] border border-[var(--brand-border)] bg-white p-6 shadow-[var(--brand-shadow-card)] sm:p-8">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <QuoziraLogo size={40} />

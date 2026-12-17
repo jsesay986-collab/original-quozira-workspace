@@ -33,13 +33,13 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useCallback,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { PwaInstallButton } from "@/components/pwa-install-button";
 import { QuoziraLogo } from "@/components/quozira-logo";
@@ -132,7 +132,6 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const storageKey = `quozira:${variant}:sidebar-collapsed`;
   const desktopCollapsed = useSyncExternalStore(
     (onStoreChange) => {
@@ -151,13 +150,6 @@ export function AppShell({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const refreshTimer = window.setInterval(() => {
-      router.refresh();
-    }, 30_000);
-    return () => window.clearInterval(refreshTimer);
-  }, [router]);
 
   useEffect(() => {
     const inactivityMinutes = 15;
@@ -207,7 +199,7 @@ export function AppShell({
     window.setTimeout(() => menuButtonRef.current?.focus(), 0);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobileOpen) return;
 
     const previousOverflow = document.body.style.overflow;
