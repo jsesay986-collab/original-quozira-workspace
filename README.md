@@ -55,6 +55,14 @@ Before configuring mailboxes:
 Workspace sends only manually composed messages. Incoming mail remains in Zoho
 Mail, and ticket/work-request email automation is not enabled.
 
+## Mobile App (Android & iOS)
+
+This project can be built as a native mobile application for Android and iOS using Capacitor:
+
+- **Mobile (Android & iOS)**: Uses Capacitor to wrap the Next.js app as a webview
+- The mobile app loads your deployed Next.js application, preserving all server-side features
+- See [docs/MOBILE_AND_DESKTOP_APPS.md](docs/MOBILE_AND_DESKTOP_APPS.md) for setup and build instructions
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

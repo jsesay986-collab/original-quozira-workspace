@@ -41,6 +41,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { ProfileAvatar } from "@/components/profile-avatar";
+import { PwaInstallButton } from "@/components/pwa-install-button";
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
 
@@ -438,6 +439,7 @@ export function AppShell({
             </button>
 
             <div className="flex min-w-0 items-center gap-3">
+              <PwaInstallButton />
               {notificationsHref && (
                 <Link
                   aria-label={
