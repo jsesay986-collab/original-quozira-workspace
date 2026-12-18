@@ -142,16 +142,29 @@ async function loadExecutiveData() {
       : Promise.resolve({ data: null, count: 0, error: null }),
   ]);
 
-  for (const result of [
-    invoicesResult,
-    paymentsResult,
-    expensesResult,
-    bankResult,
-    opportunitiesResult,
-    contractsResult,
-    projectsResult,
-  ]) {
-    if (result.error) throw result.error;
+  const failedSources: string[] = [];
+  for (const [source, error] of [
+    ["invoices", invoicesResult.error],
+    ["payments", paymentsResult.error],
+    ["expenses", expensesResult.error],
+    ["bank accounts", bankResult.error],
+    ["staff profiles", profilesResult.error],
+    ["opportunities", opportunitiesResult.error],
+    ["contracts", contractsResult.error],
+    ["leads", leadsResult.error],
+    ["projects", projectsResult.error],
+    ["support tickets", ticketsResult.error],
+    ["leave requests", leaveResult.error],
+    ["approvals", approvalsResult.error],
+    ["meetings", meetingsResult.error],
+  ] as const) {
+    if (!error) continue;
+    console.error("[executive-dashboard] Data query failed", {
+      source,
+      code: error.code,
+      message: error.message,
+    });
+    failedSources.push(source);
   }
 
   const invoices = invoicesResult.data ?? [];
@@ -306,6 +319,7 @@ async function loadExecutiveData() {
   return {
     today,
     softDelete,
+    failedSources,
     invoices,
     invoicedMonth,
     invoicedQuarter,
@@ -351,6 +365,8 @@ export default async function ExecutiveDashboardPage() {
   const hrLeaveEnabled = isHrLeaveEnabled();
   const approvalsEnabled = isApprovalsEnabled();
   const officeEnabled = isOfficeAdminEnabled();
+  const sourceUnavailable = (source: string) =>
+    data.failedSources.includes(source);
 
   return (
     <div className="space-y-8">
@@ -359,6 +375,21 @@ export default async function ExecutiveDashboardPage() {
         title="Business overview"
         description="Company-wide figures computed from live records. Amounts are grouped by currency and are never mixed. Each figure links to the records behind it."
       />
+
+      {data.failedSources.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <p>
+            Some dashboard data could not be loaded. Affected figures are
+            marked unavailable; reload to try again.
+          </p>
+          <p className="mt-1 text-amber-800">
+            Unavailable sources: {data.failedSources.join(", ")}.
+          </p>
+        </div>
+      )}
 
       <section aria-label="Revenue and collections" className="space-y-3">
         <h2 className="text-lg font-semibold">Revenue &amp; collections</h2>
@@ -369,6 +400,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.invoicedMonth)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No invoices issued this month"
+            unavailable={sourceUnavailable("invoices")}
           />
           <MetricCard
             label="Received this month"
@@ -376,6 +408,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.receivedMonth)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No payments recorded this month"
+            unavailable={sourceUnavailable("payments")}
           />
           <MetricCard
             label="Outstanding receivables"
@@ -383,13 +416,19 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.outstanding)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No outstanding balances"
+            unavailable={sourceUnavailable("invoices")}
           />
           <MetricCard
-            label={`Overdue (${data.overdueCount})`}
+            label={
+              sourceUnavailable("invoices")
+                ? "Overdue"
+                : `Overdue (${data.overdueCount})`
+            }
             href="/finance/aging"
             entries={moneyEntries(data.overdue)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="Nothing overdue"
+            unavailable={sourceUnavailable("invoices")}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -399,6 +438,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.invoicedQuarter)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="—"
+            unavailable={sourceUnavailable("invoices")}
           />
           <MetricCard
             label="Invoiced this year"
@@ -406,6 +446,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.invoicedYear)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="—"
+            unavailable={sourceUnavailable("invoices")}
           />
           <MetricCard
             label="Received this year"
@@ -413,6 +454,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.receivedYear)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="—"
+            unavailable={sourceUnavailable("payments")}
           />
         </div>
       </section>
@@ -426,6 +468,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.spentMonth)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No expenses this month"
+            unavailable={sourceUnavailable("expenses")}
           />
           <MetricCard
             label="Expenses this year"
@@ -433,6 +476,7 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.spentYear)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No expenses this year"
+            unavailable={sourceUnavailable("expenses")}
           />
           <MetricCard
             label="Cash across accounts"
@@ -440,13 +484,16 @@ export default async function ExecutiveDashboardPage() {
             entries={moneyEntries(data.cashByCurrency)}
             format={(cents, currency) => formatMoney(cents, currency)}
             empty="No bank accounts configured"
+            unavailable={sourceUnavailable("bank accounts")}
           />
           <Card className="p-5">
             <h3 className="text-sm font-medium text-slate-600">
               Bank accounts
             </h3>
             <ul className="mt-3 space-y-1.5 text-sm">
-              {data.bankAccounts.map((account) => (
+              {sourceUnavailable("bank accounts") ? (
+                <li className="text-amber-800">Unavailable.</li>
+              ) : data.bankAccounts.map((account) => (
                 <li
                   key={account.id}
                   className="flex items-center justify-between gap-3"
@@ -462,7 +509,8 @@ export default async function ExecutiveDashboardPage() {
                   </span>
                 </li>
               ))}
-              {data.bankAccounts.length === 0 && (
+              {!sourceUnavailable("bank accounts") &&
+                data.bankAccounts.length === 0 && (
                 <li className="text-zinc-500">No active accounts.</li>
               )}
             </ul>
@@ -477,11 +525,16 @@ export default async function ExecutiveDashboardPage() {
             {crmEnabled && (
               <>
                 <MetricCard
-                  label={`Open pipeline (${data.openOpportunities} deals)`}
+                  label={
+                    sourceUnavailable("opportunities")
+                      ? "Open pipeline"
+                      : `Open pipeline (${data.openOpportunities} deals)`
+                  }
                   href="/admin/crm/opportunities"
                   entries={moneyEntries(data.pipeline)}
                   format={(cents, currency) => formatMoney(cents, currency)}
                   empty="No open opportunities"
+                  unavailable={sourceUnavailable("opportunities")}
                 />
                 <MetricCard
                   label="New leads this month"
@@ -490,35 +543,47 @@ export default async function ExecutiveDashboardPage() {
                   format={() => ""}
                   empty=""
                   value={data.newLeadsThisMonth.toLocaleString()}
+                  unavailable={sourceUnavailable("leads")}
                 />
                 <MetricCard
-                  label={`Active contracts (${data.liveContracts})`}
+                  label={
+                    sourceUnavailable("contracts")
+                      ? "Active contracts"
+                      : `Active contracts (${data.liveContracts})`
+                  }
                   href="/admin/crm/contracts"
                   entries={moneyEntries(data.contractValue)}
                   format={(cents, currency) => formatMoney(cents, currency)}
                   empty="No live contracts"
+                  unavailable={sourceUnavailable("contracts")}
                 />
               </>
             )}
             {phase4Enabled && (
               <Card className="p-5">
                 <h3 className="text-sm font-medium text-slate-600">
-                  Projects ({data.activeProjects} active)
+                  {sourceUnavailable("projects")
+                    ? "Projects"
+                    : `Projects (${data.activeProjects} active)`}
                 </h3>
-                <dl className="mt-3 space-y-2 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-zinc-600">Budgeted</dt>
-                    <dd className="tabular-nums font-medium">
-                      {data.projectBudget.toLocaleString()}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-zinc-600">Cost incurred</dt>
-                    <dd className="tabular-nums font-medium">
-                      {data.projectCost.toLocaleString()}
-                    </dd>
-                  </div>
-                </dl>
+                {sourceUnavailable("projects") ? (
+                  <p className="mt-3 text-sm text-amber-800">Unavailable.</p>
+                ) : (
+                  <dl className="mt-3 space-y-2 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-zinc-600">Budgeted</dt>
+                      <dd className="tabular-nums font-medium">
+                        {data.projectBudget.toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-zinc-600">Cost incurred</dt>
+                      <dd className="tabular-nums font-medium">
+                        {data.projectCost.toLocaleString()}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
                 <Link
                   href="/admin/projects"
                   className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline"
@@ -541,6 +606,7 @@ export default async function ExecutiveDashboardPage() {
             format={() => ""}
             empty=""
             value={data.activeStaff.toLocaleString()}
+            unavailable={sourceUnavailable("staff profiles")}
           />
           {phase5Enabled && (
             <MetricCard
@@ -550,6 +616,7 @@ export default async function ExecutiveDashboardPage() {
               format={() => ""}
               empty=""
               value={data.openTickets.toLocaleString()}
+              unavailable={sourceUnavailable("support tickets")}
             />
           )}
           {hrLeaveEnabled && (
@@ -560,6 +627,7 @@ export default async function ExecutiveDashboardPage() {
               format={() => ""}
               empty=""
               value={data.pendingLeave.toLocaleString()}
+              unavailable={sourceUnavailable("leave requests")}
             />
           )}
           {approvalsEnabled && (
@@ -570,6 +638,7 @@ export default async function ExecutiveDashboardPage() {
               format={() => ""}
               empty=""
               value={data.pendingApprovals.toLocaleString()}
+              unavailable={sourceUnavailable("approvals")}
             />
           )}
           {officeEnabled && (
@@ -580,6 +649,7 @@ export default async function ExecutiveDashboardPage() {
               format={() => ""}
               empty=""
               value={data.upcomingMeetings.toLocaleString()}
+              unavailable={sourceUnavailable("meetings")}
             />
           )}
         </div>
@@ -677,6 +747,7 @@ function MetricCard({
   format,
   empty,
   value,
+  unavailable = false,
 }: {
   label: string;
   href: string;
@@ -684,12 +755,17 @@ function MetricCard({
   format: (cents: number, currency: string) => string;
   empty: string;
   value?: string;
+  unavailable?: boolean;
 }) {
   return (
     <Link href={href} className="block">
       <Card className="h-full p-5 transition hover:border-zinc-400">
         <h3 className="text-sm font-medium text-slate-600">{label}</h3>
-        {value !== undefined ? (
+        {unavailable ? (
+          <p className="mt-3 text-sm font-medium text-amber-800">
+            Unavailable
+          </p>
+        ) : value !== undefined ? (
           <p className="mt-3 text-3xl font-semibold tracking-tight">
             {value}
           </p>
