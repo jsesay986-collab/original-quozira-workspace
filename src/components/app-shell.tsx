@@ -44,6 +44,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { PwaInstallButton } from "@/components/pwa-install-button";
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
+import { NATIVE_BACK_EVENT } from "@/components/native-app-mode";
 
 export type AppNavItem = {
   href: string;
@@ -199,6 +200,17 @@ export function AppShell({
     window.setTimeout(() => menuButtonRef.current?.focus(), 0);
   }, []);
 
+  useEffect(() => {
+    const handleNativeBack = (event: Event) => {
+      if (!mobileOpen) return;
+      closeMobileDrawer();
+      event.preventDefault();
+    };
+
+    window.addEventListener(NATIVE_BACK_EVENT, handleNativeBack);
+    return () => window.removeEventListener(NATIVE_BACK_EVENT, handleNativeBack);
+  }, [mobileOpen, closeMobileDrawer]);
+
   useLayoutEffect(() => {
     if (!mobileOpen) return;
 
@@ -256,6 +268,12 @@ export function AppShell({
       ? 0
       : Math.max(0, Math.min(selectedNavIndex - 1, activeNavItems.length - 3));
   const primaryNavItems = activeNavItems.slice(primaryNavStart, primaryNavStart + 3);
+  for (const item of navGroups[0]?.items ?? []) {
+    if (primaryNavItems.length >= 3) break;
+    if (!primaryNavItems.some((primaryItem) => primaryItem.href === item.href)) {
+      primaryNavItems.push(item);
+    }
+  }
 
   const sidebarContent = (mobile: boolean) => (
     <div className="flex h-full flex-col">
@@ -376,6 +394,7 @@ export function AppShell({
   return (
     <div
       className="workspace-app-shell min-h-screen bg-[var(--brand-surface)] text-slate-950"
+      data-workspace-home={brandHref}
       data-workspace-variant={variant}
     >
       <a

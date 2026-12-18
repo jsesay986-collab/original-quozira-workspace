@@ -4,10 +4,10 @@ This document explains how to build the Quozira Workspace as a mobile applicatio
 
 ## Architecture Overview
 
-**Important**: Quozira Workspace uses Next.js with Server-Side Rendering (SSR), server actions, and API routes. This means:
+Quozira Workspace is packaged with Capacitor as an installable Android app. Its screens are rendered in an Android WebView connected to the Next.js server because the workspace uses Server-Side Rendering (SSR), server actions, and API routes. It is a native app container with mobile-specific navigation and layouts, but it is not an offline or fully native-rendered client:
 
-- The Capacitor app **does not contain a static build** of your Next.js app
-- Instead, the Capacitor app acts as a **webview wrapper** that loads your running Next.js application
+- The APK does not contain a static build of the Next.js application
+- The app loads the deployed workspace and requires an internet connection
 - **Development**: Loads from `http://localhost:3000` (your local dev server)
 - **Production**: Loads from your deployed URL (e.g., Vercel, self-hosted)
 
@@ -95,10 +95,15 @@ The app will load from `http://localhost:3000` - make sure your dev server is ru
    on the sign-in page, then open the downloaded file to install it. Android may
    ask you to allow installs from the browser.
 
-The installed Android app uses an app-specific phone header, larger page titles,
-safe-area spacing, and bottom navigation while retaining the Android status bar
-and loading the live workspace for authenticated features. The website keeps
-its regular layout.
+The installed Android app uses a compact phone login, app-specific header,
+safe-area spacing, bottom navigation, and Android Back handling. Back returns
+through in-app history, closes the navigation drawer first, and requires a
+second press at the root before exiting. Forms resize with the Android keyboard.
+The app retains the Android status bar and loads the live workspace for
+authenticated features. Pinch zoom remains available for accessibility.
+
+Build and install the new APK after a native plugin or Android configuration
+change. Web-only layout changes are served by the deployed workspace.
 
 This download is a debug-signed APK intended for direct installation/testing,
 not Google Play distribution. Keep using the same signing key for app updates;
@@ -125,7 +130,8 @@ Configuration is in `capacitor.config.ts`:
 - `appName`: Display name (`Quozira Workspace`)
 - `webDir`: Directory for web assets (`public`)
 - `server.url`: URL to load (controlled by `CAPACITOR_SERVER_URL` environment variable)
-- `server.allowNavigation`: Allows navigation within the app
+- `server.errorPath`: Local recovery screen when the WebView cannot load the workspace
+- External links open in the device browser instead of navigating inside the app
 
 ### Environment Variables
 

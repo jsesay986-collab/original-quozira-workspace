@@ -222,23 +222,32 @@ html.native-app {
 }
 
 html.native-app body {
+  padding-top: 0;
   padding-bottom: 0;
   padding-right: 0;
   padding-left: 0;
   background: #08236a;
+  overflow-x: clip;
   overscroll-behavior-y: contain;
 }
 
 html.native-app .auth-page {
-  min-height: calc(100svh - env(safe-area-inset-top));
-  padding-top: 1rem;
+  min-height: 100dvh;
+  padding-top: max(1rem, env(safe-area-inset-top));
   padding-right: max(1rem, env(safe-area-inset-right));
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
   padding-left: max(1rem, env(safe-area-inset-left));
 }
 
-html.native-app .workspace-app-shell {
+html.native-app .workspace-app-shell,
+html.native-app .workspace-app-shell > div {
+  width: 100%;
+  min-width: 0;
   min-height: 100dvh;
+}
+
+html.native-app .workspace-app-shell {
+  overflow-x: clip;
 }
 
 html.native-app .workspace-app-header {
@@ -249,9 +258,11 @@ html.native-app .workspace-app-header {
 }
 
 html.native-app .workspace-app-header > div {
-  min-height: 68px;
+  height: auto;
+  min-height: calc(68px + env(safe-area-inset-top));
   justify-content: flex-start;
   gap: 0.75rem;
+  padding-top: env(safe-area-inset-top);
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
 }
@@ -309,9 +320,16 @@ html.native-app .workspace-app-header [title="Install app"] {
 
 html.native-app #workspace-main {
   min-width: 0;
+  max-width: 100%;
   padding: 1.4rem max(1rem, env(safe-area-inset-right))
-    calc(6.75rem + env(safe-area-inset-bottom))
+    calc(5rem + env(safe-area-inset-bottom))
     max(1rem, env(safe-area-inset-left));
+}
+
+html.native-app #workspace-main input:not([type="checkbox"]):not([type="radio"]),
+html.native-app #workspace-main select,
+html.native-app #workspace-main textarea {
+  font-size: 16px;
 }
 
 html.native-app #workspace-main h1 {
@@ -382,6 +400,38 @@ html.native-app .native-app-tab span {
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.native-app-notice {
+  position: fixed;
+  z-index: 60;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  background: #172554;
+  padding: 0.65rem 0.9rem;
+  color: #fff;
+  font-size: 0.875rem;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 20%);
+}
+
+.native-app-notice button {
+  min-height: 2.5rem;
+  flex: 0 0 auto;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 0.625rem;
+  padding: 0 0.75rem;
+  font-weight: 600;
+}
+
+html.native-app .native-app-notice {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 1024px) {

@@ -11,8 +11,7 @@ const config: CapacitorConfig = {
     // For production: set CAPACITOR_SERVER_URL to your deployed URL (e.g., https://your-app.vercel.app)
     url: process.env.CAPACITOR_SERVER_URL || 'http://192.168.1.52:3000',
     cleartext: true,
-    // Allow navigation to any subpath within the app
-    allowNavigation: ['*']
+    errorPath: 'offline.html',
   },
   // iOS configuration
   ios: {
