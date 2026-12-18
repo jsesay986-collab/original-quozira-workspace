@@ -18,6 +18,12 @@ export const metadata = {
 };
 
 type Money = Map<string, number>;
+type ProjectMetricRow = {
+  id: string;
+  status: string;
+  budget_total: number | null;
+  cost_incurred: number | null;
+};
 
 function addMoney(map: Money, currency: string, amount: number) {
   map.set(currency, (map.get(currency) ?? 0) + Math.round(amount * 100));
@@ -112,7 +118,7 @@ async function loadExecutiveData() {
     isPhase4Enabled()
       ? supabase
           .from("projects")
-          .select("id, status, budget_total, revenue_expected, cost_incurred")
+          .select("id, status, budget_total, cost_incurred")
           .limit(2000)
       : Promise.resolve({ data: [], error: null }),
     isPhase5Enabled()
@@ -152,7 +158,6 @@ async function loadExecutiveData() {
     ["opportunities", opportunitiesResult.error],
     ["contracts", contractsResult.error],
     ["leads", leadsResult.error],
-    ["projects", projectsResult.error],
     ["support tickets", ticketsResult.error],
     ["leave requests", leaveResult.error],
     ["approvals", approvalsResult.error],
@@ -165,6 +170,37 @@ async function loadExecutiveData() {
       message: error.message,
     });
     failedSources.push(source);
+  }
+
+  let projects: ProjectMetricRow[] = [];
+  let projectMetricsAvailable = !projectsResult.error;
+  if (projectsResult.error) {
+    console.error("[executive-dashboard] Project budget query failed", {
+      code: projectsResult.error.code,
+      message: projectsResult.error.message,
+    });
+    failedSources.push("project budget metrics");
+
+    const projectFallbackResult = await supabase
+      .from("projects")
+      .select("id, status")
+      .limit(2000);
+    if (projectFallbackResult.error) {
+      console.error("[executive-dashboard] Project count query failed", {
+        code: projectFallbackResult.error.code,
+        message: projectFallbackResult.error.message,
+      });
+      failedSources.push("projects");
+    } else {
+      projects = projectFallbackResult.data.map((project) => ({
+        ...project,
+        budget_total: null,
+        cost_incurred: null,
+      }));
+      projectMetricsAvailable = false;
+    }
+  } else {
+    projects = projectsResult.data ?? [];
   }
 
   const invoices = invoicesResult.data ?? [];
@@ -303,23 +339,21 @@ async function loadExecutiveData() {
     }
   }
 
-  const projects = projectsResult.data ?? [];
   const activeProjects = projects.filter(
     (p) => p.status === "active" || p.status === "planned"
   );
-  const projectBudget = activeProjects.reduce(
-    (sum, p) => sum + (p.budget_total ?? 0),
-    0
-  );
-  const projectCost = activeProjects.reduce(
-    (sum, p) => sum + p.cost_incurred,
-    0
-  );
+  const projectBudget = projectMetricsAvailable
+    ? activeProjects.reduce((sum, p) => sum + (p.budget_total ?? 0), 0)
+    : null;
+  const projectCost = projectMetricsAvailable
+    ? activeProjects.reduce((sum, p) => sum + (p.cost_incurred ?? 0), 0)
+    : null;
 
   return {
     today,
     softDelete,
     failedSources,
+    projectMetricsAvailable,
     invoices,
     invoicedMonth,
     invoicedQuarter,
@@ -573,13 +607,17 @@ export default async function ExecutiveDashboardPage() {
                     <div className="flex justify-between gap-3">
                       <dt className="text-zinc-600">Budgeted</dt>
                       <dd className="tabular-nums font-medium">
-                        {data.projectBudget.toLocaleString()}
+                        {data.projectMetricsAvailable
+                          ? data.projectBudget?.toLocaleString()
+                          : "Unavailable"}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-zinc-600">Cost incurred</dt>
                       <dd className="tabular-nums font-medium">
-                        {data.projectCost.toLocaleString()}
+                        {data.projectMetricsAvailable
+                          ? data.projectCost?.toLocaleString()
+                          : "Unavailable"}
                       </dd>
                     </div>
                   </dl>
