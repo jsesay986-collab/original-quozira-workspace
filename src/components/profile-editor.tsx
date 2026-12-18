@@ -3,10 +3,16 @@
 import { useActionState } from "react";
 import { FormFeedback } from "@/components/form-feedback";
 import { ProfilePhotoUpload } from "@/components/profile-photo-upload";
-import { updateMyProfile, type ProfileActionState } from "@/app/profile/actions";
+import {
+  requestSignInEmailChange,
+  updateMyProfile,
+  type ProfileActionState,
+  type SignInEmailChangeState,
+} from "@/app/profile/actions";
 import type { AppRole } from "@/lib/supabase/database.types";
 
 const initialState: ProfileActionState = {};
+const initialEmailState: SignInEmailChangeState = {};
 
 export type EditableProfile = {
   profileId: string;
@@ -22,6 +28,10 @@ export type EditableProfile = {
 
 export function ProfileEditor({ profile }: { profile: EditableProfile }) {
   const [state, action, pending] = useActionState(updateMyProfile, initialState);
+  const [emailState, emailAction, emailPending] = useActionState(
+    requestSignInEmailChange,
+    initialEmailState
+  );
 
   return (
     <div className="space-y-6">
@@ -37,11 +47,75 @@ export function ProfileEditor({ profile }: { profile: EditableProfile }) {
           label="Position"
           value={profile.position || "Not set"}
         />
-        <ReadOnlyDetail label="Sign-in email" value={profile.email} />
         <p className="self-end text-xs leading-5 text-slate-600">
           Administrators manage your position and role. Your role controls access; position is only a display label.
         </p>
       </div>
+
+      <section className="space-y-4 rounded-xl border border-slate-200 p-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            Current sign-in email
+          </p>
+          <p className="mt-1 break-all text-sm font-medium text-slate-900">
+            {profile.email}
+          </p>
+        </div>
+        <form
+          action={emailAction}
+          aria-busy={emailPending}
+          className="space-y-3"
+        >
+          <div className="space-y-2">
+            <label
+              className="block text-sm font-medium"
+              htmlFor="profile-new-sign-in-email"
+            >
+              New sign-in email
+            </label>
+            <input
+              aria-describedby={
+                emailState.errors?.email
+                  ? "profile-new-sign-in-email-error"
+                  : "profile-new-sign-in-email-help"
+              }
+              aria-invalid={Boolean(emailState.errors?.email)}
+              autoComplete="email"
+              className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-blue)]"
+              id="profile-new-sign-in-email"
+              maxLength={254}
+              name="email"
+              required
+              type="email"
+            />
+            <p
+              className="text-xs text-slate-500"
+              id="profile-new-sign-in-email-help"
+            >
+              Supabase may require confirmation from your current and new inboxes. Your role and account stay the same.
+            </p>
+            {emailState.errors?.email && (
+              <p
+                className="text-sm text-red-700"
+                id="profile-new-sign-in-email-error"
+              >
+                {emailState.errors.email}
+              </p>
+            )}
+          </div>
+          <FormFeedback
+            message={emailState.message}
+            success={emailState.success}
+          />
+          <button
+            className="min-h-11 rounded-lg border border-[var(--brand-blue)] px-4 py-2.5 text-sm font-medium text-[var(--brand-blue)] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={emailPending}
+            type="submit"
+          >
+            {emailPending ? "Sending confirmation..." : "Change sign-in email"}
+          </button>
+        </form>
+      </section>
 
       <form action={action} aria-busy={pending} className="space-y-4">
         <div className="space-y-2">

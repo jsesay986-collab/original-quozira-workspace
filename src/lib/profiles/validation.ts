@@ -35,6 +35,12 @@ export const profileUpdateSchema = z.object({
   timezone: timezoneSchema,
 });
 
+export const signInEmailChangeSchema = z
+  .email("Enter a valid email address.")
+  .trim()
+  .max(254, "Email must be 254 characters or fewer.")
+  .transform((value) => value.toLowerCase());
+
 export const positionUpdateSchema = z.object({
   profileId: z.uuid(),
   position: z
