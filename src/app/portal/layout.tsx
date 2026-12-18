@@ -67,11 +67,6 @@ async function ClientPortal({ children }: { children: ReactNode }) {
           icon: "user",
         },
         {
-          href: "/profile",
-          label: "My profile",
-          icon: "user-cog",
-        },
-        {
           href: "/portal/handbook",
           label: "Portal guide",
           icon: "clipboard",

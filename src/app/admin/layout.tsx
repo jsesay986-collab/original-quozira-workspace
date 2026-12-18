@@ -77,7 +77,6 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
         },
         { href: "/admin/clients", label: "Clients", icon: "users" },
         { href: "/admin/handbook", label: "Staff handbook", icon: "clipboard" },
-        { href: "/profile", label: "My profile", icon: "user" },
       ],
     },
   ];

@@ -507,14 +507,19 @@ export function AppShell({
                   {accountPosition || accountLabel}
                 </p>
               </div>
-              <div className="workspace-header-avatar">
+              <Link
+                aria-label="View and edit your profile"
+                className="workspace-header-avatar inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-blue)]"
+                href="/profile"
+                title="Edit your profile"
+              >
                 <ProfileAvatar
                   avatarPath={accountAvatarPath ?? null}
                   name={accountName}
                   profileId={accountProfileId}
                   size={40}
                 />
-              </div>
+              </Link>
             </div>
           </div>
         </header>

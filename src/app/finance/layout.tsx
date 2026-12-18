@@ -97,10 +97,7 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
 
   const navGroups: AppNavGroup[] = [
     {
-      items: [
-        ...overviewItems,
-        { href: "/profile", label: "My profile", icon: "user" },
-      ],
+      items: overviewItems,
     },
     {
       label: "Finance",

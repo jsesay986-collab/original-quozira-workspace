@@ -19,7 +19,7 @@ export function QuoziraLogo({
         alt=""
         className="h-full w-full object-contain"
         height={size}
-        src="/quozira-logo.png"
+        src="/quozira-emblem.png"
         width={size}
       />
     </span>
