@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { MOBILE_APP_USER_AGENT_MARKER } from "@/lib/mobile/constants";
 import { getSupabaseServerConfig } from "@/lib/supabase/server-config";
 
 const protectedPrefixes = [
@@ -153,6 +154,45 @@ export async function proxy(request: NextRequest) {
 
   if (error || !claims?.sub) {
     return redirectToLogin(request, supabaseResponse);
+  }
+
+  const isMobileAppRequest = (
+    request.headers.get("user-agent") ?? ""
+  ).includes(MOBILE_APP_USER_AGENT_MARKER);
+  const isAuthenticationRecoveryPath = [
+    "/reset-password",
+    "/accept-invite",
+  ].some(
+    (prefix) =>
+      request.nextUrl.pathname === prefix ||
+      request.nextUrl.pathname.startsWith(`${prefix}/`)
+  );
+
+  if (isMobileAppRequest && !isAuthenticationRecoveryPath) {
+    try {
+      const { data: mobileSessionValid, error: mobileSessionError } =
+        await supabase.rpc("is_mobile_auth_session_valid");
+
+      if (mobileSessionError) {
+        logProxyAuthFailure(
+          "mobile session validation",
+          mobileSessionError,
+          "Check the mobile auth sessions migration and Supabase service health."
+        );
+        return redirectToAuthUnavailable(request, supabaseResponse);
+      }
+
+      if (!mobileSessionValid) {
+        return redirectToLogin(request, supabaseResponse);
+      }
+    } catch (cause) {
+      logProxyAuthFailure(
+        "mobile session validation",
+        cause,
+        "Check the mobile auth sessions migration and Supabase service health."
+      );
+      return redirectToAuthUnavailable(request, supabaseResponse);
+    }
   }
 
   return supabaseResponse;

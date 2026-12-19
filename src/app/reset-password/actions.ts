@@ -39,7 +39,9 @@ export async function resetPassword(
     return { errors };
   }
 
-  const { supabase, user } = await requireAuthenticatedUser();
+  const { supabase, user } = await requireAuthenticatedUser({
+    allowUnregisteredMobileSession: true,
+  });
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, email, role, status")

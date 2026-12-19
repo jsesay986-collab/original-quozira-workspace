@@ -115,6 +115,7 @@ type AppShellProps = {
   accountAvatarPath?: string | null;
   notificationsHref?: string;
   unreadNotifications?: number;
+  freshlyAuthenticatedMobileSession?: boolean;
   navGroups: AppNavGroup[];
   signOutAction: (formData: FormData) => void | Promise<void>;
   children: ReactNode;
@@ -130,6 +131,7 @@ export function AppShell({
   accountAvatarPath,
   notificationsHref,
   unreadNotifications = 0,
+  freshlyAuthenticatedMobileSession = false,
   navGroups,
   signOutAction,
   children,
@@ -396,7 +398,11 @@ export function AppShell({
   );
 
   return (
-    <MobilePinGate profileId={accountProfileId} signOutAction={signOutAction}>
+    <MobilePinGate
+      freshlyAuthenticatedMobileSession={freshlyAuthenticatedMobileSession}
+      profileId={accountProfileId}
+      signOutAction={signOutAction}
+    >
       <div
         className="workspace-app-shell min-h-screen bg-[var(--brand-surface)] text-slate-950"
         data-workspace-home={brandHref}

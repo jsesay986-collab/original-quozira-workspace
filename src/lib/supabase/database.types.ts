@@ -1540,6 +1540,35 @@ export type Database = {
         };
         Relationships: [];
       };
+      mobile_auth_sessions: {
+        Row: {
+          session_id: string;
+          profile_id: string;
+          authenticated_at: string;
+          pin_bypass_available: boolean;
+        };
+        Insert: {
+          session_id: string;
+          profile_id: string;
+          authenticated_at?: string;
+          pin_bypass_available?: boolean;
+        };
+        Update: {
+          session_id?: string;
+          profile_id?: string;
+          authenticated_at?: string;
+          pin_bypass_available?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mobile_auth_sessions_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           id: string;
@@ -3216,6 +3245,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      consume_mobile_pin_login_bypass: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_mobile_auth_session_valid: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      register_mobile_auth_session: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       finance_ar_aging: {
         Args: { as_of_date?: string };
         Returns: {

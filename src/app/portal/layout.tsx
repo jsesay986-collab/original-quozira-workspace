@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { io } from "next/cache";
 import { AppShell, type AppNavGroup } from "@/components/app-shell";
 import { requireClientProfile } from "@/lib/auth/guards";
+import { consumeMobilePinLoginBypass } from "@/lib/mobile/auth-session";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
 import {
   isPhase5Enabled,
@@ -35,6 +36,8 @@ async function ClientPortal({ children }: { children: ReactNode }) {
   const phase8Enabled = isPhase8Enabled();
   const phase6Enabled = isPhase6Enabled();
   const supabase = await createSupabaseServerClient();
+  const freshlyAuthenticatedMobileSession =
+    await consumeMobilePinLoginBypass();
   const { data: account } = await supabase
     .from("profiles")
     .select("full_name,email,job_title,avatar_path")
@@ -163,6 +166,7 @@ async function ClientPortal({ children }: { children: ReactNode }) {
       accountLabel="Client account"
       accountPosition={account?.job_title}
       accountProfileId={profile.id}
+      freshlyAuthenticatedMobileSession={freshlyAuthenticatedMobileSession}
       accountName={
         account?.full_name?.trim() ||
         account?.email ||

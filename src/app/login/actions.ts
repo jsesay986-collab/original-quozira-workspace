@@ -5,6 +5,7 @@ import { z } from "zod";
 import { recordAuditEvent, recordAuthenticationEvent } from "@/lib/auth/audit";
 import { getHomePathForRole, isStaffRole } from "@/lib/auth/guards";
 import { consumeAuthRateLimit } from "@/lib/auth/rate-limit";
+import { registerMobileAuthSession } from "@/lib/mobile/auth-session";
 import type { AppRole, ProfileStatus } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -205,6 +206,18 @@ export async function login(
       message:
         "This account is not enabled for Workspace access. Contact your administrator.",
     };
+  }
+
+  try {
+    await registerMobileAuthSession(supabase);
+  } catch (error) {
+    logLoginFailure(
+      "mobile session registration",
+      error,
+      "Apply the mobile auth sessions migration and check Supabase service health."
+    );
+    await signOutAfterLoginFailure(supabase, "mobile session registration");
+    return { message: unavailableMessage };
   }
 
   if (isStaffRole(profile.role)) {

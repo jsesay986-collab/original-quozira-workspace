@@ -36,6 +36,7 @@
     "test:approvals:local": "node scripts/test-approvals-pglite.mjs",
     "test:office-policies:local": "node scripts/test-office-policies-pglite.mjs",
     "test:mobile-pin:local": "node scripts/test-mobile-pin-security.mjs",
+    "test:mobile-auth-session:local": "node scripts/test-mobile-auth-session-pglite.mjs",
     "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

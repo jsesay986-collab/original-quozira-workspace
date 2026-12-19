@@ -34,12 +34,14 @@ type PinAttemptRecord = {
 type PinGateStage = "checking" | "setup" | "locked" | "unlocked" | "error";
 
 type MobilePinGateProps = {
+  freshlyAuthenticatedMobileSession?: boolean;
   profileId: string;
   signOutAction: (formData: FormData) => void | Promise<void>;
   children: ReactNode;
 };
 
 export function MobilePinGate({
+  freshlyAuthenticatedMobileSession = false,
   profileId,
   signOutAction,
   children,
@@ -64,6 +66,9 @@ export function MobilePinGate({
   const [clock, setClock] = useState(0);
   const [retryNumber, setRetryNumber] = useState(0);
   const signOutFormRef = useRef<HTMLFormElement>(null);
+  const freshMobileLoginBypassRef = useRef(
+    freshlyAuthenticatedMobileSession,
+  );
   const keys = getMobilePinStorageKeys(profileId);
 
   useEffect(() => {
@@ -114,7 +119,13 @@ export function MobilePinGate({
               setBlockedUntil(attempts.blockedUntil);
             }
           }
-          if (!disposed) setStage("locked");
+          if (!disposed) {
+            const shouldBypassPinPrompt = freshMobileLoginBypassRef.current;
+            freshMobileLoginBypassRef.current = false;
+            setStage(
+              shouldBypassPinPrompt ? "unlocked" : "locked",
+            );
+          }
         } else {
           if (storedKeys.includes(keys.attempts)) {
             await SecureStoragePlugin.remove({ key: keys.attempts });
@@ -139,7 +150,13 @@ export function MobilePinGate({
     return () => {
       disposed = true;
     };
-  }, [isNative, keys.attempts, keys.pin, keys.reset, retryNumber]);
+  }, [
+    isNative,
+    keys.attempts,
+    keys.pin,
+    keys.reset,
+    retryNumber,
+  ]);
 
   useEffect(() => {
     if (!isNative) return;
@@ -161,7 +178,6 @@ export function MobilePinGate({
     if (!isNative || !pinEnabled || stage !== "unlocked") return;
 
     let idleTimer: number | undefined;
-    let backgroundedAt: number | undefined;
     let appListener: { remove: () => Promise<void> } | undefined;
     let disposed = false;
 
@@ -189,19 +205,11 @@ export function MobilePinGate({
 
     void App.addListener("appStateChange", ({ isActive }) => {
       if (!isActive) {
-        backgroundedAt = Date.now();
+        lockApp();
         return;
       }
 
-      const awayFor = backgroundedAt === undefined
-        ? 0
-        : Date.now() - backgroundedAt;
-      backgroundedAt = undefined;
-      if (awayFor >= inactivityTimeoutMs) {
-        lockApp();
-      } else {
-        resetIdleTimer();
-      }
+      resetIdleTimer();
     })
       .then((listener) => {
         if (disposed) {

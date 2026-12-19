@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
+import { isCurrentMobileAuthSessionValid } from "@/lib/mobile/auth-session";
 import type { AppRole, ProfileStatus } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,9 @@ export function isStaffRole(role: AppRole): boolean {
   );
 }
 
-export async function requireAuthenticatedUser() {
+export async function requireAuthenticatedUser(options?: {
+  allowUnregisteredMobileSession?: boolean;
+}) {
   const supabase = await createSupabaseServerClient();
   const { data: claimsData, error: claimsError } =
     await supabase.auth.getClaims();
@@ -44,11 +47,20 @@ export async function requireAuthenticatedUser() {
     redirect("/login");
   }
 
+  if (
+    !options?.allowUnregisteredMobileSession &&
+    !(await isCurrentMobileAuthSessionValid(supabase))
+  ) {
+    redirect("/login");
+  }
+
   return { supabase, user: data.user };
 }
 
 export async function requireInvitedProfile() {
-  const { supabase, user } = await requireAuthenticatedUser();
+  const { supabase, user } = await requireAuthenticatedUser({
+    allowUnregisteredMobileSession: true,
+  });
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, email, role, status")
@@ -102,6 +114,10 @@ export const getActiveProfile = cache(
     }
 
     if (!profile || profile.status !== "active") {
+      return null;
+    }
+
+    if (!(await isCurrentMobileAuthSessionValid(supabase))) {
       return null;
     }
 

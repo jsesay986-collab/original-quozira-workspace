@@ -105,8 +105,17 @@ authenticated features. Pinch zoom remains available for accessibility.
 After signing in on a device without a saved app PIN, the app offers PIN
 creation and confirmation before opening the workspace. The PIN is stored
 securely on that device and scoped to the signed-in profile. Users can continue
-without setting one; a saved PIN unlocks the existing session and does not
-replace account sign-in after the session expires.
+without setting one. On a device with a saved PIN, the app locks when it goes
+into the background and can be reopened with that PIN. Mobile app sessions
+require full sign-in again after 14 days; web sessions are unchanged. A new
+device requires full sign-in and its own PIN setup. A full sign-in on an
+existing device opens the app without an immediate extra PIN prompt.
+
+The mobile session limit depends on the
+`20261222000000_mobile_auth_sessions.sql` migration and the native
+`QuoziraMobileApp` user-agent marker. Apply the migration before deploying the
+web app, then build and install a new APK so the marker is included. The
+14-day limit does not apply to browser or installed web-app sessions.
 
 Build and install the new APK after a native plugin or Android configuration
 change. Web-only layout changes are served by the deployed workspace.

@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { MOBILE_APP_USER_AGENT_MARKER } from './src/lib/mobile/constants';
 
 const config: CapacitorConfig = {
   appId: 'com.quozira.workspace',
@@ -16,11 +17,13 @@ const config: CapacitorConfig = {
   // iOS configuration
   ios: {
     // Configure iOS WebView settings if needed
-    contentInset: 'automatic'
+    contentInset: 'automatic',
+    appendUserAgent: MOBILE_APP_USER_AGENT_MARKER
   },
   // Android configuration
   android: {
     // Configure Android WebView settings if needed
+    appendUserAgent: MOBILE_APP_USER_AGENT_MARKER,
     webContentsDebuggingEnabled: process.env.CAPACITOR_DEBUG !== 'false'
   }
 };

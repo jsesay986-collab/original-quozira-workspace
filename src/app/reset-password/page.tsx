@@ -21,7 +21,7 @@ export default function ResetPasswordPage() {
 }
 
 async function ResetPasswordContent() {
-  await requireAuthenticatedUser();
+  await requireAuthenticatedUser({ allowUnregisteredMobileSession: true });
 
   return (
     <main className="auth-page flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">

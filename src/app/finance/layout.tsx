@@ -6,6 +6,7 @@ import {
   type AppNavItem,
 } from "@/components/app-shell";
 import { requireFinanceAccess, userHasFinanceAccess } from "@/lib/finance/access";
+import { consumeMobilePinLoginBypass } from "@/lib/mobile/auth-session";
 import { isBankAccountsEnabled } from "@/lib/finance/bank-availability";
 import { isLedgerEnabled } from "@/lib/finance/ledger-availability";
 import { isPhase6Enabled } from "@/lib/phase6/availability";
@@ -34,6 +35,8 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
   const phase7Enabled = isPhase7Enabled();
   const phase6Enabled = isPhase6Enabled();
   const supabase = await createSupabaseServerClient();
+  const freshlyAuthenticatedMobileSession =
+    await consumeMobilePinLoginBypass();
   const { data: account } = await supabase
     .from("profiles")
     .select("full_name,email,job_title,avatar_path")
@@ -130,6 +133,7 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
       }
       accountPosition={account?.job_title}
       accountProfileId={profile.id}
+      freshlyAuthenticatedMobileSession={freshlyAuthenticatedMobileSession}
       brandHref="/finance"
       navGroups={navGroups}
       signOutAction={signOutWorkspaceUser}
