@@ -6,6 +6,7 @@ import { areProfileFeaturesEnabled } from "@/lib/profiles/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Card, PageHeader } from "@/components/ui";
 import { ProfileEditor } from "@/components/profile-editor";
+import { MobileSecurityPinSettings } from "@/components/mobile-security-pin-settings";
 
 export const instant = false;
 
@@ -34,6 +35,7 @@ async function ProfilePageContent() {
           title="My profile"
           description="Profile editing will be enabled after its migrations are reviewed, tested and applied to this environment."
         />
+        <MobileSecurityPinSettings profileId={activeProfile.id} />
         <Card>
           <Link className="text-sm font-medium text-[var(--brand-blue)] underline" href={homePath}>
             Return to your workspace
@@ -66,6 +68,7 @@ async function ProfilePageContent() {
         title="My profile"
         description="Manage the personal details shown to people who are allowed to see your profile."
       />
+      <MobileSecurityPinSettings profileId={activeProfile.id} />
       <Card className="space-y-6">
         <ProfileEditor
           profile={{

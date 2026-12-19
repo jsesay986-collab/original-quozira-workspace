@@ -9,6 +9,16 @@ type StoredPinVerifier = {
   hash: string;
 };
 
+export const MOBILE_PIN_ENABLED_EVENT = "quozira:mobile-pin-enabled";
+
+export function getMobilePinStorageKeys(profileId: string) {
+  return {
+    pin: `quozira.mobile.pin.v1:${profileId}`,
+    attempts: `quozira.mobile.pin-attempts.v1:${profileId}`,
+    reset: `quozira.mobile.pin-reset.v1:${profileId}`,
+  };
+}
+
 export function isValidMobilePin(pin: string) {
   return new RegExp(`^[0-9]{${PIN_LENGTH}}$`).test(pin);
 }

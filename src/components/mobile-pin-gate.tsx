@@ -14,7 +14,8 @@ import {
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
 import {
-  createMobilePinVerifier,
+  MOBILE_PIN_ENABLED_EVENT,
+  getMobilePinStorageKeys,
   isValidMobilePin,
   verifyMobilePin,
 } from "@/lib/mobile/pin-security";
@@ -29,7 +30,7 @@ type PinAttemptRecord = {
   blockedUntil: number;
 };
 
-type PinGateStage = "checking" | "setup" | "locked" | "unlocked" | "error";
+type PinGateStage = "checking" | "locked" | "unlocked" | "error";
 
 type MobilePinGateProps = {
   profileId: string;
@@ -54,14 +55,14 @@ export function MobilePinGate({
   );
   const [stage, setStage] = useState<PinGateStage>("checking");
   const [pin, setPin] = useState("");
-  const [confirmationPin, setConfirmationPin] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pinEnabled, setPinEnabled] = useState(false);
   const [blockedUntil, setBlockedUntil] = useState(0);
   const [clock, setClock] = useState(0);
   const [retryNumber, setRetryNumber] = useState(0);
   const signOutFormRef = useRef<HTMLFormElement>(null);
-  const keys = getStorageKeys(profileId);
+  const keys = getMobilePinStorageKeys(profileId);
 
   useEffect(() => {
     if (!isNative) return;
@@ -69,6 +70,20 @@ export function MobilePinGate({
     let disposed = false;
     async function initializePinGate() {
       try {
+        if (!Capacitor.isPluginAvailable("SecureStoragePlugin")) {
+          const appInfo = await App.getInfo();
+          const buildNumber = Number.parseInt(appInfo.build, 10);
+          if (!Number.isSafeInteger(buildNumber) || buildNumber >= 6) {
+            throw new Error("Secure PIN storage is missing from this app build.");
+          }
+
+          if (!disposed) {
+            setPinEnabled(false);
+            setStage("unlocked");
+          }
+          return;
+        }
+
         let storedKeys = (await SecureStoragePlugin.keys()).value;
         if (storedKeys.includes(keys.reset)) {
           const resetValue = await SecureStoragePlugin.get({ key: keys.reset });
@@ -82,13 +97,15 @@ export function MobilePinGate({
             throw new Error("The saved app PIN could not be reset.");
           }
           if (!disposed) {
-            setStage("setup");
+            setPinEnabled(false);
+            setStage("unlocked");
             setMessage("");
           }
           return;
         }
 
         if (storedKeys.includes(keys.pin)) {
+          if (!disposed) setPinEnabled(true);
           if (storedKeys.includes(keys.attempts)) {
             const attempts = await readPinAttempts(keys.attempts);
             if (!disposed && attempts.blockedUntil > Date.now()) {
@@ -100,7 +117,10 @@ export function MobilePinGate({
           if (storedKeys.includes(keys.attempts)) {
             await SecureStoragePlugin.remove({ key: keys.attempts });
           }
-          if (!disposed) setStage("setup");
+          if (!disposed) {
+            setPinEnabled(false);
+            setStage("unlocked");
+          }
         }
       } catch (error) {
         console.error("Unable to initialize the mobile app PIN.", error);
@@ -120,7 +140,23 @@ export function MobilePinGate({
   }, [isNative, keys.attempts, keys.pin, keys.reset, retryNumber]);
 
   useEffect(() => {
-    if (!isNative || stage !== "unlocked") return;
+    if (!isNative) return;
+
+    const handlePinEnabled = (event: Event) => {
+      const { profileId: enabledProfileId } = (
+        event as CustomEvent<{ profileId: string }>
+      ).detail;
+      if (enabledProfileId === profileId) setPinEnabled(true);
+    };
+
+    window.addEventListener(MOBILE_PIN_ENABLED_EVENT, handlePinEnabled);
+    return () => {
+      window.removeEventListener(MOBILE_PIN_ENABLED_EVENT, handlePinEnabled);
+    };
+  }, [isNative, profileId]);
+
+  useEffect(() => {
+    if (!isNative || !pinEnabled || stage !== "unlocked") return;
 
     let idleTimer: number | undefined;
     let backgroundedAt: number | undefined;
@@ -129,7 +165,6 @@ export function MobilePinGate({
 
     const lockApp = () => {
       setPin("");
-      setConfirmationPin("");
       setMessage("");
       setStage("locked");
     };
@@ -191,7 +226,7 @@ export function MobilePinGate({
         });
       }
     };
-  }, [isNative, stage]);
+  }, [isNative, pinEnabled, stage]);
 
   useEffect(() => {
     if (stage !== "locked" || blockedUntil <= Date.now()) return;
@@ -208,39 +243,7 @@ export function MobilePinGate({
     event.preventDefault();
     if (busy) return;
     setMessage("");
-
-    if (stage === "setup") {
-      if (!isValidMobilePin(pin)) {
-        setMessage("Choose a PIN with exactly six digits.");
-        return;
-      }
-      if (pin !== confirmationPin) {
-        setMessage("The PINs do not match. Enter them again.");
-        return;
-      }
-
-      setBusy(true);
-      try {
-        const verifier = await createMobilePinVerifier(pin);
-        await SecureStoragePlugin.set({ key: keys.pin, value: verifier });
-        await SecureStoragePlugin.set({
-          key: keys.attempts,
-          value: JSON.stringify(emptyAttempts),
-        });
-        setPin("");
-        setConfirmationPin("");
-        setStage("unlocked");
-      } catch (error) {
-        console.error("Unable to save the mobile app PIN.", error);
-        setMessage(
-          "The app PIN could not be saved securely. Check your connection and try again.",
-        );
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-
+    if (stage !== "locked") return;
     if (!isValidMobilePin(pin)) {
       setMessage("Enter your six-digit app PIN.");
       return;
@@ -357,32 +360,28 @@ export function MobilePinGate({
             </div>
 
             <h1 className="text-2xl font-semibold tracking-tight text-slate-950" id="mobile-pin-title">
-              {stage === "setup"
-                ? "Create your app PIN"
-                : stage === "checking"
-                  ? "Preparing secure access"
-                  : stage === "error"
-                    ? "PIN access unavailable"
-                    : "Welcome back"}
+              {stage === "checking"
+                ? "Preparing secure access"
+                : stage === "error"
+                  ? "PIN access unavailable"
+                  : "Welcome back"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {stage === "setup"
-                ? "Choose a six-digit PIN for this device. Your account password and authenticator remain your recovery methods."
-                : stage === "checking"
-                  ? "Checking secure app access..."
-                  : stage === "error"
-                    ? message
-                    : "Enter your six-digit app PIN to unlock your saved session."}
+              {stage === "checking"
+                ? "Checking secure app access..."
+                : stage === "error"
+                  ? message
+                  : "Enter your six-digit app PIN to unlock your saved session."}
             </p>
 
-            {(stage === "setup" || stage === "locked") && (
+            {stage === "locked" && (
               <form className="mt-6 space-y-4" onSubmit={handlePinSubmit}>
                 <div className="space-y-2">
                   <label className="block text-sm font-medium" htmlFor="mobile-app-pin">
-                    {stage === "setup" ? "Six-digit PIN" : "App PIN"}
+                    App PIN
                   </label>
                   <input
-                    autoComplete={stage === "setup" ? "new-password" : "off"}
+                    autoComplete="off"
                     className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-center text-xl tracking-[0.5em] text-slate-950 outline-none focus:border-[var(--brand-blue)] focus:ring-2 focus:ring-blue-100"
                     id="mobile-app-pin"
                     inputMode="numeric"
@@ -399,31 +398,6 @@ export function MobilePinGate({
                   />
                 </div>
 
-                {stage === "setup" && (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium" htmlFor="mobile-app-pin-confirm">
-                      Confirm PIN
-                    </label>
-                    <input
-                      autoComplete="new-password"
-                      className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-center text-xl tracking-[0.5em] text-slate-950 outline-none focus:border-[var(--brand-blue)] focus:ring-2 focus:ring-blue-100"
-                      id="mobile-app-pin-confirm"
-                      inputMode="numeric"
-                      maxLength={6}
-                      name="pinConfirmation"
-                      onChange={(event) =>
-                        setConfirmationPin(
-                          event.currentTarget.value.replace(/[^0-9]/g, "").slice(0, 6),
-                        )
-                      }
-                      pattern="[0-9]{6}"
-                      required
-                      type="password"
-                      value={confirmationPin}
-                    />
-                  </div>
-                )}
-
                 {message && (
                   <p className="text-sm text-red-700" role="alert">
                     {message}
@@ -437,21 +411,10 @@ export function MobilePinGate({
 
                 <button
                   className="min-h-12 w-full rounded-xl bg-[var(--brand-blue)] px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  disabled={
-                    busy ||
-                    (stage === "locked" && cooldownSeconds > 0) ||
-                    (stage === "setup" &&
-                      (!isValidMobilePin(pin) || !isValidMobilePin(confirmationPin)))
-                  }
+                  disabled={busy || cooldownSeconds > 0}
                   type="submit"
                 >
-                  {busy
-                    ? stage === "setup"
-                      ? "Saving PIN..."
-                      : "Checking PIN..."
-                    : stage === "setup"
-                      ? "Set app PIN"
-                      : "Unlock Quozira"}
+                  {busy ? "Checking PIN..." : "Unlock Quozira"}
                 </button>
               </form>
             )}
@@ -485,6 +448,21 @@ export function MobilePinGate({
                 </button>
               </form>
             )}
+            {stage === "error" && (
+              <form action={signOutAction} className="mt-4" ref={signOutFormRef}>
+                <button
+                  className="min-h-11 w-full text-sm font-medium text-[var(--brand-blue)] underline underline-offset-4 disabled:opacity-60"
+                  disabled={busy}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    void signOutToResetPin();
+                  }}
+                  type="button"
+                >
+                  Sign out and reset PIN access
+                </button>
+              </form>
+            )}
           </section>
         </main>
       )}
@@ -506,14 +484,6 @@ function getClientSnapshot() {
 
 function getServerSnapshot() {
   return false;
-}
-
-function getStorageKeys(profileId: string) {
-  return {
-    pin: `quozira.mobile.pin.v1:${profileId}`,
-    attempts: `quozira.mobile.pin-attempts.v1:${profileId}`,
-    reset: `quozira.mobile.pin-reset.v1:${profileId}`,
-  };
 }
 
 async function removeStoredKeys(existingKeys: string[], keysToRemove: string[]) {
