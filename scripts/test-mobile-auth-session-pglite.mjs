@@ -108,7 +108,7 @@ try {
   assert.equal(
     (await db.query("select public.is_mobile_auth_session_valid() as result"))
       .rows[0].result,
-    false,
+    true,
   );
   assert.equal(
     (await db.query("select public.register_mobile_auth_session() as result"))
@@ -118,7 +118,7 @@ try {
   assert.equal(
     (await db.query("select public.is_mobile_auth_session_valid() as result"))
       .rows[0].result,
-    false,
+    true,
   );
 
   await db.exec(`

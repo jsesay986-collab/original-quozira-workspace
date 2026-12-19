@@ -107,15 +107,17 @@ creation and confirmation before opening the workspace. The PIN is stored
 securely on that device and scoped to the signed-in profile. Users can continue
 without setting one. On a device with a saved PIN, the app locks when it goes
 into the background and can be reopened with that PIN. Mobile app sessions
-require full sign-in again after 14 days; web sessions are unchanged. A new
+have no app-enforced 14-day sign-in timeout; web sessions are unchanged. A new
 device requires full sign-in and its own PIN setup. A full sign-in on an
-existing device opens the app without an immediate extra PIN prompt.
+existing device opens the app without an immediate extra PIN prompt. Full
+sign-in is required again after an explicit sign-out, session revocation, or
+when Supabase can no longer refresh that session.
 
-The mobile session limit depends on the
+The mobile auth-session registry depends on the
 `20261222000000_mobile_auth_sessions.sql` migration and the native
 `QuoziraMobileApp` user-agent marker. Apply the migration before deploying the
-web app, then build and install a new APK so the marker is included. The
-14-day limit does not apply to browser or installed web-app sessions.
+web app, then build and install a new APK so the marker is included. Browser
+and installed web-app sessions do not use the mobile PIN gate.
 
 Build and install the new APK after a native plugin or Android configuration
 change. Web-only layout changes are served by the deployed workspace.

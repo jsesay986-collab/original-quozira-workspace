@@ -8,7 +8,7 @@ create table public.mobile_auth_sessions (
 );
 
 comment on table public.mobile_auth_sessions is
-  'Expired rows are retained so an existing session cannot restart its 14-day window.';
+  'Immutable registration records scoped to a user and Supabase auth session.';
 
 alter table public.mobile_auth_sessions enable row level security;
 revoke all on table public.mobile_auth_sessions
@@ -63,7 +63,6 @@ as $$
       from public.mobile_auth_sessions
      where session_id = nullif(auth.jwt() ->> 'session_id', '')::uuid
        and profile_id = auth.uid()
-       and authenticated_at >= now() - interval '14 days'
   );
 $$;
 
