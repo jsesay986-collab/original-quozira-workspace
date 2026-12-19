@@ -86,18 +86,71 @@ select
       and approved_at is not null
   );
 
--- Approved budgets cannot change amount.
+-- An approved budget allows amount, name, and notes corrections.
 do $$
 begin
+  update public.finance_budgets
+  set amount = 9999.00,
+      name = 'Updated March 2026 office budget',
+      notes = 'Revised cap'
+  where name = 'March 2026 office budget';
+
+  insert into budget_test_results (test_name, passed)
+  select
+    'Approved budget details can be edited',
+    exists (
+      select 1 from public.finance_budgets
+      where name = 'Updated March 2026 office budget'
+        and amount = 9999.00
+        and notes = 'Revised cap'
+        and status = 'approved'
+    );
+end;
+$$;
+
+-- A closed budget can be edited and reopened, with immutable scope retained.
+update public.finance_budgets
+set status = 'closed'
+where name = 'Updated March 2026 office budget';
+
+update public.finance_budgets
+set amount = 11000.00,
+    name = 'Reopened March 2026 office budget',
+    notes = 'Updated after closure'
+where name = 'Updated March 2026 office budget';
+
+update public.finance_budgets
+set status = 'approved'
+where name = 'Reopened March 2026 office budget';
+
+insert into budget_test_results (test_name, passed)
+select
+  'Closed budget can be edited and reopened',
+  exists (
+    select 1 from public.finance_budgets
+    where name = 'Reopened March 2026 office budget'
+      and amount = 11000.00
+      and notes = 'Updated after closure'
+      and status = 'approved'
+      and approved_by = '90000000-0000-0000-0000-000000000001'
+  );
+
+-- Closed budgets keep their period, category, and currency fixed.
+do $$
+begin
+  update public.finance_budgets
+  set status = 'closed'
+  where name = 'Reopened March 2026 office budget';
+
   begin
     update public.finance_budgets
-    set amount = 9999.00
-    where name = 'March 2026 office budget';
+    set budget_month = 4
+    where name = 'Reopened March 2026 office budget';
     insert into budget_test_results (test_name, passed)
-    values ('Approved budget amount is immutable', false);
+    values ('Closed budget scope is immutable', false);
   exception when others then
     insert into budget_test_results (test_name, passed)
-    values ('Approved budget amount is immutable', true);
+    values ('Closed budget scope is immutable', true);
   end;
 end;
 $$;
@@ -111,6 +164,19 @@ select
     where entity_type = 'finance_budget'
       and action = 'finance.budget.status_changed'
       and new_data ->> 'status' = 'approved'
+  );
+
+insert into budget_test_results (test_name, passed)
+select
+  'Budget detail edits are audited without note text',
+  exists (
+    select 1 from public.audit_logs
+    where entity_type = 'finance_budget'
+      and action = 'finance.budget.details_updated'
+      and (old_data ->> 'amount')::numeric = 9999.00
+      and (new_data ->> 'amount')::numeric = 11000.00
+      and new_data ->> 'notes_changed' = 'true'
+      and new_data ->> 'notes' is null
   );
 
 -- Employee cannot create budgets.
@@ -138,7 +204,11 @@ $$;
 insert into budget_test_results (test_name, passed)
 select
   'Staff can read budgets',
-  exists (select 1 from public.finance_budgets);
+  exists (
+    select 1 from public.finance_budgets
+    where name = 'Reopened March 2026 office budget'
+      and status = 'closed'
+  );
 
 -- Manager cannot write budgets (no finance access).
 reset role;
@@ -147,6 +217,8 @@ select set_config('request.jwt.claims', '{"aal":"aal2","sub":"90000000-0000-0000
 set role authenticated;
 
 do $$
+declare
+  affected_rows integer;
 begin
   begin
     insert into public.finance_budgets (
@@ -158,6 +230,14 @@ begin
     insert into budget_test_results (test_name, passed)
     values ('Manager without finance access cannot create a budget', true);
   end;
+
+  update public.finance_budgets
+  set amount = 1.00
+  where name = 'Reopened March 2026 office budget';
+  get diagnostics affected_rows = row_count;
+
+  insert into budget_test_results (test_name, passed)
+  values ('Manager without finance access cannot edit a budget', affected_rows = 0);
 end;
 $$;
 
@@ -182,6 +262,43 @@ select
       and budget_month is null
       and expense_category_id is not null
       and created_by = '90000000-0000-0000-0000-000000000002'
+  );
+
+do $$
+begin
+  begin
+    update public.finance_budgets
+    set budget_month = 2
+    where name = 'Annual supplies';
+    insert into budget_test_results (test_name, passed)
+    values ('Draft budget scope is immutable', false);
+  exception when others then
+    insert into budget_test_results (test_name, passed)
+    values ('Draft budget scope is immutable', true);
+  end;
+end;
+$$;
+
+update public.finance_budgets
+set status = 'approved'
+where name = 'Annual supplies';
+
+update public.finance_budgets
+set name = 'Annual office supplies',
+    amount = 13500.00,
+    notes = 'Accountant update'
+where name = 'Annual supplies';
+
+insert into budget_test_results (test_name, passed)
+select
+  'Accountant can edit an approved budget',
+  exists (
+    select 1 from public.finance_budgets
+    where name = 'Annual office supplies'
+      and amount = 13500.00
+      and notes = 'Accountant update'
+      and status = 'approved'
+      and updated_by = '90000000-0000-0000-0000-000000000002'
   );
 
 reset role;

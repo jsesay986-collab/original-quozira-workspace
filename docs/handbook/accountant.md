@@ -31,6 +31,14 @@ Only users with full Finance access can review claims or download the Finance st
 4. Upload a permitted receipt if required.
 5. Save and confirm that the month dashboard reflects the entry.
 
+## Review and update a budget
+
+1. Open **Finance > Budgets** and select a budget name to read its details.
+2. Draft, approved, and closed budgets can be reviewed. Full Finance users can update the name, notes, and amount.
+3. Period, expense category, and currency stay fixed after a budget is created.
+4. Approve a draft, close an approved budget, or reopen a closed budget from its details page. Changes are recorded in the audit log.
+5. Budget details are viewed in the workspace; there is no budget PDF download.
+
 ## Categories
 
 - Use an existing category before creating a new one.

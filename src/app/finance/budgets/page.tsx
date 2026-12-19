@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { io } from "next/cache";
 import { createBudget, updateBudgetStatus } from "@/app/finance/budgets/actions";
 import { requireFinanceAccess, userHasFinanceAccess } from "@/lib/finance/access";
@@ -239,7 +240,12 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                   return (
                     <tr key={budget.id}>
                       <td className="px-4 py-3 font-medium text-zinc-900">
-                        {budget.name}
+                        <Link
+                          className="underline underline-offset-4 hover:text-zinc-600"
+                          href={`/finance/budgets/${budget.id}`}
+                        >
+                          {budget.name}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-zinc-700">
                         {budgetPeriodLabel(budget)}

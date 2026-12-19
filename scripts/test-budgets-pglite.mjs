@@ -16,6 +16,7 @@ const migrationPaths = [
   "supabase/migrations/20261208223000_finance_access_accountants_only.sql",
   "supabase/migrations/20261210060000_finance_access_level_enforcement.sql",
   "supabase/migrations/20261219000000_finance_budgets.sql",
+  "supabase/migrations/20261219010000_finance_budget_editing.sql",
 ];
 const testPath = path.join(
   root,

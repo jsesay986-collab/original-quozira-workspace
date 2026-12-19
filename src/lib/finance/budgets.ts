@@ -18,7 +18,8 @@ export const budgetSchema = z.object({
   amount: z
     .string()
     .trim()
-    .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter an amount up to two decimals."),
+    .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter an amount up to two decimals.")
+    .refine((value) => Number(value) > 0, "Enter an amount greater than zero."),
   currency: z
     .string()
     .trim()
@@ -34,6 +35,21 @@ export const budgetSchema = z.object({
 export const budgetStatusSchema = z.object({
   id: z.uuid(),
   status: z.enum(["approved", "closed"]),
+});
+
+export const budgetDetailsSchema = z.object({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(200),
+  amount: z
+    .string()
+    .trim()
+    .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter an amount up to two decimals.")
+    .refine((value) => Number(value) > 0, "Enter an amount greater than zero."),
+  notes: z
+    .string()
+    .trim()
+    .max(4000)
+    .transform((value) => (value ? value : null)),
 });
 
 export function budgetPeriodLabel(budget: {
