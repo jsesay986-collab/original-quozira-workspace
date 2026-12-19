@@ -102,6 +102,12 @@ second press at the root before exiting. Forms resize with the Android keyboard.
 The app retains the Android status bar and loads the live workspace for
 authenticated features. Pinch zoom remains available for accessibility.
 
+After signing in on a device without a saved app PIN, the app offers PIN
+creation and confirmation before opening the workspace. The PIN is stored
+securely on that device and scoped to the signed-in profile. Users can continue
+without setting one; a saved PIN unlocks the existing session and does not
+replace account sign-in after the session expires.
+
 Build and install the new APK after a native plugin or Android configuration
 change. Web-only layout changes are served by the deployed workspace.
 

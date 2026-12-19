@@ -14,6 +14,7 @@ import {
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
 import {
+  createMobilePinVerifier,
   MOBILE_PIN_ENABLED_EVENT,
   getMobilePinStorageKeys,
   isValidMobilePin,
@@ -30,7 +31,7 @@ type PinAttemptRecord = {
   blockedUntil: number;
 };
 
-type PinGateStage = "checking" | "locked" | "unlocked" | "error";
+type PinGateStage = "checking" | "setup" | "locked" | "unlocked" | "error";
 
 type MobilePinGateProps = {
   profileId: string;
@@ -55,6 +56,7 @@ export function MobilePinGate({
   );
   const [stage, setStage] = useState<PinGateStage>("checking");
   const [pin, setPin] = useState("");
+  const [confirmationPin, setConfirmationPin] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [pinEnabled, setPinEnabled] = useState(false);
@@ -98,7 +100,7 @@ export function MobilePinGate({
           }
           if (!disposed) {
             setPinEnabled(false);
-            setStage("unlocked");
+            setStage("setup");
             setMessage("");
           }
           return;
@@ -119,7 +121,7 @@ export function MobilePinGate({
           }
           if (!disposed) {
             setPinEnabled(false);
-            setStage("unlocked");
+            setStage("setup");
           }
         }
       } catch (error) {
@@ -313,6 +315,53 @@ export function MobilePinGate({
     }
   }
 
+  async function handleCreatePin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || stage !== "setup") return;
+    setMessage("");
+
+    if (!isValidMobilePin(pin)) {
+      setMessage("Choose a PIN with exactly six digits.");
+      return;
+    }
+    if (pin !== confirmationPin) {
+      setMessage("The PINs do not match. Enter them again.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const storedKeys = (await SecureStoragePlugin.keys()).value;
+      if (storedKeys.includes(keys.pin)) {
+        setPinEnabled(true);
+        setStage("locked");
+        setMessage("A PIN is already saved for this account on this device.");
+        return;
+      }
+
+      const verifier = await createMobilePinVerifier(pin);
+      await SecureStoragePlugin.set({
+        key: keys.attempts,
+        value: JSON.stringify(emptyAttempts),
+      });
+      await SecureStoragePlugin.set({ key: keys.pin, value: verifier });
+      window.dispatchEvent(
+        new CustomEvent(MOBILE_PIN_ENABLED_EVENT, {
+          detail: { profileId },
+        }),
+      );
+      setPin("");
+      setConfirmationPin("");
+      setPinEnabled(true);
+      setStage("unlocked");
+    } catch (error) {
+      console.error("Unable to create the mobile security PIN.", error);
+      setMessage("The PIN could not be saved securely. Retry or continue without a PIN.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function signOutToResetPin() {
     if (busy) return;
     setBusy(true);
@@ -382,15 +431,94 @@ export function MobilePinGate({
                 ? "Preparing secure access"
                 : stage === "error"
                   ? "PIN access unavailable"
-                  : "Welcome back"}
+                  : stage === "setup"
+                    ? "Create your app PIN"
+                    : "Welcome back"}
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               {stage === "checking"
                 ? "Checking secure app access..."
                 : stage === "error"
                   ? message
-                  : "Enter your six-digit app PIN to unlock your saved session."}
+                  : stage === "setup"
+                    ? "Create a six-digit PIN to unlock this app next time. Your account is already signed in."
+                    : "Enter your six-digit app PIN to unlock your saved session."}
             </p>
+
+            {stage === "setup" && (
+              <form className="mt-6 space-y-4" onSubmit={handleCreatePin}>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium" htmlFor="mobile-app-pin-create">
+                    Create six-digit PIN
+                  </label>
+                  <input
+                    autoComplete="new-password"
+                    className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-center text-xl tracking-[0.5em] text-slate-950 outline-none focus:border-[var(--brand-blue)] focus:ring-2 focus:ring-blue-100"
+                    id="mobile-app-pin-create"
+                    inputMode="numeric"
+                    maxLength={6}
+                    onChange={(event) => {
+                      setPin(event.currentTarget.value.replace(/[^0-9]/g, "").slice(0, 6));
+                      setMessage("");
+                    }}
+                    pattern="[0-9]{6}"
+                    required
+                    type="password"
+                    value={pin}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium" htmlFor="mobile-app-pin-confirm">
+                    Confirm PIN
+                  </label>
+                  <input
+                    autoComplete="new-password"
+                    className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-center text-xl tracking-[0.5em] text-slate-950 outline-none focus:border-[var(--brand-blue)] focus:ring-2 focus:ring-blue-100"
+                    id="mobile-app-pin-confirm"
+                    inputMode="numeric"
+                    maxLength={6}
+                    onChange={(event) => {
+                      setConfirmationPin(
+                        event.currentTarget.value.replace(/[^0-9]/g, "").slice(0, 6),
+                      );
+                      setMessage("");
+                    }}
+                    pattern="[0-9]{6}"
+                    required
+                    type="password"
+                    value={confirmationPin}
+                  />
+                </div>
+                {message && (
+                  <p className="text-sm text-red-700" role="alert">
+                    {message}
+                  </p>
+                )}
+                <button
+                  className="min-h-12 w-full rounded-xl bg-[var(--brand-blue)] px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={
+                    busy ||
+                    !isValidMobilePin(pin) ||
+                    !isValidMobilePin(confirmationPin)
+                  }
+                  type="submit"
+                >
+                  {busy ? "Saving PIN..." : "Create PIN"}
+                </button>
+                <button
+                  className="min-h-11 w-full text-sm font-medium text-slate-600 underline underline-offset-4 disabled:opacity-60"
+                  disabled={busy}
+                  onClick={() => {
+                    setPin("");
+                    setConfirmationPin("");
+                    setStage("unlocked");
+                  }}
+                  type="button"
+                >
+                  Continue without a PIN
+                </button>
+              </form>
+            )}
 
             {stage === "locked" && (
               <form className="mt-6 space-y-4" onSubmit={handlePinSubmit}>
