@@ -127,7 +127,7 @@ export function MobilePinGate({
         if (!disposed) {
           setStage("error");
           setMessage(
-            "Secure PIN storage could not be opened. Retry, or contact support if the problem continues.",
+            "The saved PIN data could not be read. Reset PIN access below, then sign in again.",
           );
         }
       }
@@ -317,7 +317,12 @@ export function MobilePinGate({
     if (busy) return;
     setBusy(true);
     try {
-      await SecureStoragePlugin.set({ key: keys.reset, value: "reset" });
+      if (stage === "error") {
+        // This plugin stores only PIN data, so clear all entries to recover corrupted records.
+        await SecureStoragePlugin.clear();
+      } else {
+        await SecureStoragePlugin.set({ key: keys.reset, value: "reset" });
+      }
       const signOutForm = signOutFormRef.current;
       if (!signOutForm) {
         throw new Error("The password sign-in form is unavailable.");
@@ -325,7 +330,8 @@ export function MobilePinGate({
       signOutForm.requestSubmit();
     } catch (error) {
       console.error("Unable to prepare a mobile PIN reset.", error);
-      setMessage("Could not start password sign-in. Please retry.");
+      const detail = error instanceof Error ? error.message : String(error);
+      setMessage(`PIN reset failed: ${detail}`);
       setBusy(false);
     }
   }
