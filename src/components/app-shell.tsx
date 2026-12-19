@@ -1,5 +1,6 @@
 "use client";
 
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -44,6 +45,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { PwaInstallButton } from "@/components/pwa-install-button";
 import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
+import { MobilePinGate } from "@/components/mobile-pin-gate";
 import { NATIVE_BACK_EVENT } from "@/components/native-app-mode";
 
 export type AppNavItem = {
@@ -153,6 +155,8 @@ export function AppShell({
   const drawerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+
     const inactivityMinutes = 15;
     let inactivityTimer = window.setTimeout(() => {
       const signOutForm = document.querySelector<HTMLFormElement>(
@@ -392,11 +396,12 @@ export function AppShell({
   );
 
   return (
-    <div
-      className="workspace-app-shell min-h-screen bg-[var(--brand-surface)] text-slate-950"
-      data-workspace-home={brandHref}
-      data-workspace-variant={variant}
-    >
+    <MobilePinGate profileId={accountProfileId} signOutAction={signOutAction}>
+      <div
+        className="workspace-app-shell min-h-screen bg-[var(--brand-surface)] text-slate-950"
+        data-workspace-home={brandHref}
+        data-workspace-variant={variant}
+      >
       <a
         className="fixed left-4 top-3 z-[100] -translate-y-20 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform focus:translate-y-0"
         href="#workspace-main"
@@ -558,6 +563,7 @@ export function AppShell({
           <span>More</span>
         </button>
       </nav>
-    </div>
+      </div>
+    </MobilePinGate>
   );
 }
