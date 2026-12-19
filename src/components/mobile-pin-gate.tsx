@@ -316,6 +316,7 @@ export function MobilePinGate({
   async function signOutToResetPin() {
     if (busy) return;
     setBusy(true);
+    let storageResetFailed = false;
     try {
       if (stage === "error") {
         // This plugin stores only PIN data, so clear all entries to recover corrupted records.
@@ -323,13 +324,24 @@ export function MobilePinGate({
       } else {
         await SecureStoragePlugin.set({ key: keys.reset, value: "reset" });
       }
+    } catch (error) {
+      storageResetFailed = true;
+      console.error("Unable to reset mobile PIN storage; continuing with sign-out.", error);
+    }
+
+    try {
       const signOutForm = signOutFormRef.current;
       if (!signOutForm) {
         throw new Error("The password sign-in form is unavailable.");
       }
+      if (storageResetFailed) {
+        setMessage(
+          "PIN storage could not be reset. Signing out so you can still use password sign-in.",
+        );
+      }
       signOutForm.requestSubmit();
     } catch (error) {
-      console.error("Unable to prepare a mobile PIN reset.", error);
+      console.error("Unable to sign out and reset mobile PIN access.", error);
       const detail = error instanceof Error ? error.message : String(error);
       setMessage(`PIN reset failed: ${detail}`);
       setBusy(false);
@@ -465,7 +477,7 @@ export function MobilePinGate({
                   }}
                   type="button"
                 >
-                  Sign out and reset PIN access
+                  {busy ? "Signing out..." : "Sign out and reset PIN access"}
                 </button>
               </form>
             )}
