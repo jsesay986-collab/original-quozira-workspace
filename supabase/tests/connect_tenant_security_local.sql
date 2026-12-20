@@ -185,6 +185,26 @@ begin
 end;
 $widget_admin_insert$;
 
+do $workspace_member_admin_insert$
+begin
+  begin
+    insert into public.connect_workspace_members (
+      workspace_id, profile_id, member_role, created_by
+    )
+    select
+      workspace_ids.client_a,
+      '10000000-0000-0000-0000-000000000004',
+      'agent',
+      '10000000-0000-0000-0000-000000000001'
+    from connect_test_workspace_ids as workspace_ids;
+    raise exception 'Admin without AAL2 unexpectedly changed workspace membership';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end;
+$workspace_member_admin_insert$;
+
 insert into connect_test_results (test_name, passed)
 select
   'Admin without AAL2 cannot view conversations',
@@ -269,6 +289,37 @@ values (
     'public.connect_widget_domains',
     'workspace_id',
     'update'
+  )
+),
+(
+  'Workspace membership changes require MFA-protected manager RLS',
+  has_column_privilege(
+    'authenticated',
+    'public.connect_workspace_members',
+    'workspace_id',
+    'insert'
+  )
+  and has_column_privilege(
+    'authenticated',
+    'public.connect_workspace_members',
+    'active',
+    'update'
+  )
+  and has_table_privilege(
+    'authenticated',
+    'public.connect_workspace_members',
+    'delete'
+  )
+),
+(
+  'Admin without AAL2 cannot add workspace agents',
+  not exists (
+    select 1
+    from public.connect_workspace_members
+    where workspace_id = (
+      select client_a from connect_test_workspace_ids
+    )
+      and profile_id = '10000000-0000-0000-0000-000000000004'
   )
 );
 

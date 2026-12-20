@@ -201,6 +201,11 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
                 label: "Website widget",
                 icon: "settings" as const,
               },
+              {
+                href: "/admin/connect/teams",
+                label: "Teams & access",
+                icon: "users" as const,
+              },
             ]
           : []),
       ],
