@@ -12,6 +12,7 @@ const migrationPaths = [
   "supabase/migrations/20261207110100_phase3_client_security.sql",
   "supabase/migrations/20261208011000_add_accountant_role.sql",
   "supabase/migrations/20261223000000_quozira_connect_core.sql",
+  "supabase/migrations/20261224000000_connect_widget_admin_grants.sql",
 ];
 const testPath = path.join(
   root,
@@ -73,13 +74,13 @@ try {
         typeof row.passed === "boolean",
     );
 
-  assert.equal(assertions.length, 10, "Expected ten Connect security assertions");
+  assert.equal(assertions.length, 12, "Expected twelve Connect security assertions");
   assert.ok(
     assertions.every((row) => row.passed),
     `Connect assertions failed: ${JSON.stringify(assertions)}`,
   );
   console.table(assertions);
-  console.log(`Connect assertions: ${assertions.length}/10 passed.`);
+  console.log(`Connect assertions: ${assertions.length}/12 passed.`);
 } finally {
   await db.close();
 }

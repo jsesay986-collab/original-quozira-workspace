@@ -194,6 +194,15 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       items: [
         { href: "/admin/connect", label: "Overview", icon: "dashboard", exact: true },
         { href: "/admin/connect/inbox", label: "Live Inbox", icon: "activity" },
+        ...(canManageWorkspace
+          ? [
+              {
+                href: "/admin/connect/widget",
+                label: "Website widget",
+                icon: "settings" as const,
+              },
+            ]
+          : []),
       ],
     });
   }

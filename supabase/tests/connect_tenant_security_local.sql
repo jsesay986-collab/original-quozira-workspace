@@ -16,9 +16,11 @@ create temporary table connect_test_workspace_ids (
   client_a uuid not null,
   client_b uuid not null
 );
+create temporary table connect_test_internal_workspace_id (id uuid not null);
 grant insert on connect_test_results to authenticated;
 grant insert on connect_test_results to service_role;
 grant select on connect_test_workspace_ids to authenticated;
+grant select on connect_test_internal_workspace_id to authenticated;
 
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'connect-admin@example.test'),
@@ -49,6 +51,11 @@ values (
     where client_id = '20000000-0000-0000-0000-000000000002'
   )
 );
+
+insert into connect_test_internal_workspace_id (id)
+select id
+from public.connect_workspaces
+where is_internal;
 
 insert into public.connect_workspace_members (
   workspace_id, profile_id, member_role, capacity
@@ -164,6 +171,20 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001
 select set_config('request.jwt.claims', '{"aal":"aal1","sub":"10000000-0000-0000-0000-000000000001"}', false);
 set role authenticated;
 
+do $widget_admin_insert$
+begin
+  begin
+    insert into public.connect_widgets (workspace_id, name)
+    select id, 'Should remain blocked'
+    from connect_test_internal_workspace_id;
+    raise exception 'Admin without AAL2 unexpectedly created a widget';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end;
+$widget_admin_insert$;
+
 insert into connect_test_results (test_name, passed)
 select
   'Admin without AAL2 cannot view conversations',
@@ -204,6 +225,45 @@ values (
     'public.connect_widget_sessions',
     'select'
   )
+),
+(
+  'Widget setup writes require MFA-protected RLS policies',
+  has_column_privilege(
+    'authenticated',
+    'public.connect_widgets',
+    'workspace_id',
+    'insert'
+  )
+  and has_column_privilege(
+    'authenticated',
+    'public.connect_widgets',
+    'active',
+    'update'
+  )
+  and not has_column_privilege(
+    'authenticated',
+    'public.connect_widgets',
+    'workspace_id',
+    'update'
+  )
+  and has_column_privilege(
+    'authenticated',
+    'public.connect_widget_domains',
+    'domain',
+    'insert'
+  )
+  and has_column_privilege(
+    'authenticated',
+    'public.connect_widget_domains',
+    'active',
+    'update'
+  )
+  and not has_column_privilege(
+    'authenticated',
+    'public.connect_widget_domains',
+    'workspace_id',
+    'update'
+  )
 );
 
 insert into connect_test_results (test_name, passed)
@@ -218,6 +278,29 @@ values (
     'authenticated',
     'public.connect_enforce_rate_limit(text,integer,integer)',
     'EXECUTE'
+  )
+);
+
+insert into public.connect_rate_limit_windows (
+  bucket_key, window_started_at, request_count, updated_at
+)
+values (
+  'expired-connect-rate-limit-test',
+  now() - interval '2 days',
+  1,
+  now() - interval '2 days'
+);
+set role service_role;
+select public.connect_enforce_rate_limit('cleanup-connect-rate-limit-test', 2, 60);
+reset role;
+
+insert into connect_test_results (test_name, passed)
+values (
+  'Expired public rate-limit buckets are cleaned up',
+  not exists (
+    select 1
+    from public.connect_rate_limit_windows
+    where bucket_key = 'expired-connect-rate-limit-test'
   )
 );
 

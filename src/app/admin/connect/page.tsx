@@ -14,7 +14,7 @@ export const metadata = {
 export default async function ConnectOverviewPage() {
   if (!isConnectEnabled()) notFound();
 
-  await requireStaffProfile();
+  const profile = await requireStaffProfile();
   const supabase = await createSupabaseServerClient();
   const [workspaces, total, waiting, active, resolved, aiHandled] =
     await Promise.all([
@@ -57,12 +57,22 @@ export default async function ConnectOverviewPage() {
         title="QUOZIRA Connect"
         description="A tenant-scoped workspace for website conversations and support operations."
         actions={
-          <Link
-            className="inline-flex min-h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-blue-hover)]"
-            href="/admin/connect/inbox"
-          >
-            Open live inbox
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {(profile.role === "super_admin" || profile.role === "admin") && (
+              <Link
+                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--brand-border)] px-4 text-sm font-semibold transition-colors hover:bg-[var(--brand-surface)]"
+                href="/admin/connect/widget"
+              >
+                Website widget
+              </Link>
+            )}
+            <Link
+              className="inline-flex min-h-11 items-center rounded-lg bg-[var(--brand-blue)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-blue-hover)]"
+              href="/admin/connect/inbox"
+            >
+              Open live inbox
+            </Link>
+          </div>
         }
       />
 
@@ -82,9 +92,9 @@ export default async function ConnectOverviewPage() {
         <h2 className="font-semibold">Core inbox foundation</h2>
         <p className="text-sm leading-6 text-[var(--brand-muted)]">
           Conversation access is scoped to the agent&apos;s assigned Connect
-          workspaces. Public widgets, AI responses, additional channels, and
-          client administration remain disabled until their integrations are
-          implemented and configured.
+          workspaces. Website chat is available after an administrator configures
+          an approved domain and installs the widget. AI responses and additional
+          channels are not enabled.
         </p>
       </Card>
     </div>

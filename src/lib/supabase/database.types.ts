@@ -380,6 +380,8 @@ export type Database = {
           status?: ConnectConversationStatus;
           priority?: number;
           assigned_to?: string | null;
+          customer_name?: string | null;
+          customer_email?: string | null;
         };
         Relationships: [];
       };
