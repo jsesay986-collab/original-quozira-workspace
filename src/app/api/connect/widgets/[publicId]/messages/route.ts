@@ -113,7 +113,29 @@ export async function GET(
     .limit(100);
   if (messagesError) throw messagesError;
 
-  return widgetJsonResponse({ messages: messages.reverse() }, 200, access.origin);
+  const { error: expiredTypingCleanupError } = await access.client
+    .from("connect_typing_indicators")
+    .delete()
+    .eq("conversation_id", conversation.id)
+    .lte("expires_at", new Date().toISOString());
+  if (expiredTypingCleanupError) throw expiredTypingCleanupError;
+
+  const { data: typingIndicators, error: typingError } = await access.client
+    .from("connect_typing_indicators")
+    .select("profile_id")
+    .eq("workspace_id", access.widget.workspace_id)
+    .eq("conversation_id", conversation.id)
+    .gt("expires_at", new Date().toISOString());
+  if (typingError) throw typingError;
+
+  return widgetJsonResponse(
+    {
+      messages: messages.reverse(),
+      agentTyping: typingIndicators.length > 0,
+    },
+    200,
+    access.origin
+  );
 }
 
 export async function POST(

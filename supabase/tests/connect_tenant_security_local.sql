@@ -317,6 +317,24 @@ values (
   )
 ),
 (
+  'Typing indicators are writable only by the server',
+  not has_table_privilege(
+    'anon',
+    'public.connect_typing_indicators',
+    'select'
+  )
+  and not has_table_privilege(
+    'authenticated',
+    'public.connect_typing_indicators',
+    'select'
+  )
+  and has_table_privilege(
+    'service_role',
+    'public.connect_typing_indicators',
+    'insert'
+  )
+),
+(
   'Widget setup writes require MFA-protected RLS policies',
   has_column_privilege(
     'authenticated',

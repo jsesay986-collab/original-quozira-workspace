@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useCallback, useEffect, useRef } from "react";
 import { FormFeedback } from "@/components/form-feedback";
 import {
   sendConnectMessage,
@@ -18,9 +18,80 @@ export function ConnectReplyForm({
     sendConnectMessage,
     initialState
   );
+  const idleTimer = useRef<number | null>(null);
+  const lastTypingSent = useRef(0);
+  const isTyping = useRef(false);
+
+  const sendTypingStatus = useCallback(
+    async (typing: boolean) => {
+      try {
+        const response = await fetch(
+          `/api/connect/conversations/${encodeURIComponent(conversationId)}/typing`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ typing }),
+            keepalive: !typing,
+          }
+        );
+        if (!response.ok) {
+          console.error("[connect] Typing status request failed", {
+            status: response.status,
+          });
+        }
+      } catch (error) {
+        console.error("[connect] Typing status could not be updated", error);
+      }
+    },
+    [conversationId]
+  );
+
+  useEffect(
+    () => () => {
+      if (idleTimer.current !== null) {
+        window.clearTimeout(idleTimer.current);
+      }
+      if (isTyping.current) {
+        void sendTypingStatus(false);
+      }
+    },
+    [sendTypingStatus]
+  );
+
+  function handleTyping() {
+    const now = Date.now();
+    if (!isTyping.current || now - lastTypingSent.current >= 2_000) {
+      isTyping.current = true;
+      lastTypingSent.current = now;
+      void sendTypingStatus(true);
+    }
+    if (idleTimer.current !== null) {
+      window.clearTimeout(idleTimer.current);
+    }
+    idleTimer.current = window.setTimeout(() => {
+      isTyping.current = false;
+      void sendTypingStatus(false);
+    }, 1_200);
+  }
+
+  function stopTyping() {
+    if (idleTimer.current !== null) {
+      window.clearTimeout(idleTimer.current);
+      idleTimer.current = null;
+    }
+    if (isTyping.current) {
+      isTyping.current = false;
+      void sendTypingStatus(false);
+    }
+  }
 
   return (
-    <form action={action} aria-busy={pending} className="space-y-3">
+    <form
+      action={action}
+      aria-busy={pending}
+      className="space-y-3"
+      onSubmit={stopTyping}
+    >
       <input name="conversationId" type="hidden" value={conversationId} />
       <label
         className="block text-sm font-medium"
@@ -34,6 +105,8 @@ export function ConnectReplyForm({
         id={`connect-reply-${conversationId}`}
         maxLength={4000}
         name="content"
+        onBlur={stopTyping}
+        onChange={handleTyping}
         placeholder="Write a reply..."
         required
         rows={3}

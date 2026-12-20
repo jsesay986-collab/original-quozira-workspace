@@ -411,6 +411,27 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      connect_typing_indicators: {
+        Row: {
+          workspace_id: string;
+          conversation_id: string;
+          profile_id: string;
+          expires_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          workspace_id: string;
+          conversation_id: string;
+          profile_id: string;
+          expires_at: string;
+          updated_at?: string;
+        };
+        Update: {
+          expires_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       connect_visitors: {
         Row: {
           id: string;

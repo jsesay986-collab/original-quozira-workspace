@@ -19,6 +19,8 @@ const migrationPaths = [
 ];
 const chatNotificationsMigration =
   "supabase/migrations/20261224000400_connect_chat_notifications.sql";
+const typingIndicatorsMigration =
+  "supabase/migrations/20261224000500_connect_agent_typing_indicators.sql";
 const testPath = path.join(
   root,
   "supabase",
@@ -121,6 +123,9 @@ try {
   await db.exec(
     await readFile(path.join(root, chatNotificationsMigration), "utf8"),
   );
+  await db.exec(
+    await readFile(path.join(root, typingIndicatorsMigration), "utf8"),
+  );
 
   await db.query("select set_config('connect_core.local_only_test', 'on', false)");
   const results = await db.exec(await readFile(testPath, "utf8"));
@@ -132,13 +137,13 @@ try {
         typeof row.passed === "boolean",
     );
 
-  assert.equal(assertions.length, 16, "Expected sixteen Connect security assertions");
+  assert.equal(assertions.length, 17, "Expected seventeen Connect security assertions");
   assert.ok(
     assertions.every((row) => row.passed),
     `Connect assertions failed: ${JSON.stringify(assertions)}`,
   );
   console.table(assertions);
-  console.log(`Connect assertions: ${assertions.length}/16 passed.`);
+  console.log(`Connect assertions: ${assertions.length}/17 passed.`);
 } finally {
   await db.close();
 }

@@ -35,6 +35,11 @@
       '.message{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.45}' +
       '.visitor{align-self:flex-end;background:#075e68;color:#fff;border-bottom-right-radius:4px}' +
       '.agent{align-self:flex-start;background:#fff;border:1px solid #dce5e9;border-bottom-left-radius:4px}' +
+      '.typing{align-self:flex-start;display:flex;align-items:center;gap:4px;border:1px solid #dce5e9;border-radius:12px;border-bottom-left-radius:4px;background:#fff;padding:11px 13px}' +
+      '.typing-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}' +
+      '.typing-dot{width:6px;height:6px;border-radius:50%;background:#687b88;animation:quozira-typing 1.1s infinite ease-in-out}' +
+      '.typing-dot:nth-child(3){animation-delay:.15s}.typing-dot:nth-child(4){animation-delay:.3s}' +
+      '@keyframes quozira-typing{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}' +
       '.notice{margin:0;padding:8px 12px;font-size:12px;color:#526477;background:#fff}' +
       '.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-top:1px solid #e4eaee;background:#fff}' +
       '.form input,.form textarea{min-width:0;border:1px solid #cad6dd;border-radius:8px;padding:9px;font:13px Arial,sans-serif;color:#10243a}' +
@@ -128,7 +133,7 @@
       return sessionPromise;
     }
 
-    function renderMessages(items) {
+    function renderMessages(items, agentTyping) {
       messages.replaceChildren();
       items.forEach(function (item) {
         if (item.sender_type !== "visitor" && item.sender_type !== "agent" && item.sender_type !== "assistant") {
@@ -140,6 +145,18 @@
         element.textContent = item.content;
         messages.appendChild(element);
       });
+      if (agentTyping) {
+        var typing = document.createElement("li");
+        typing.className = "typing";
+        typing.setAttribute("role", "status");
+        typing.setAttribute("aria-label", "An agent is typing");
+        typing.innerHTML =
+          '<span class="typing-label">An agent is typing</span>' +
+          '<span class="typing-dot"></span>' +
+          '<span class="typing-dot"></span>' +
+          '<span class="typing-dot"></span>';
+        messages.appendChild(typing);
+      }
       messages.scrollTop = messages.scrollHeight;
     }
 
@@ -162,7 +179,7 @@
       }
       if (!response.ok) throw new Error("messages");
       var data = await response.json();
-      renderMessages(data.messages);
+      renderMessages(data.messages, data.agentTyping === true);
     }
 
     function showChat() {
@@ -183,7 +200,7 @@
               status.textContent = "Unable to refresh messages. Check your connection.";
             });
           }
-        }, 5000);
+        }, 2000);
       }
     }
 
