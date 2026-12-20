@@ -240,6 +240,12 @@ values (
     'active',
     'update'
   )
+  and has_column_privilege(
+    'authenticated',
+    'public.connect_widgets',
+    'active',
+    'insert'
+  )
   and not has_column_privilege(
     'authenticated',
     'public.connect_widgets',

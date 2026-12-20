@@ -13,6 +13,7 @@ const migrationPaths = [
   "supabase/migrations/20261208011000_add_accountant_role.sql",
   "supabase/migrations/20261223000000_quozira_connect_core.sql",
   "supabase/migrations/20261224000000_connect_widget_admin_grants.sql",
+  "supabase/migrations/20261224000100_connect_widget_active_insert_grant.sql",
 ];
 const testPath = path.join(
   root,

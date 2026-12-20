@@ -60,7 +60,7 @@ begin
 end;
 $$;
 
-grant insert (workspace_id, name, created_by)
+grant insert (workspace_id, name, created_by, active)
   on table public.connect_widgets to authenticated;
 grant update (active)
   on table public.connect_widgets to authenticated;
