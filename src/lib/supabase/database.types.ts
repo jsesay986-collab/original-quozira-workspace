@@ -7,6 +7,31 @@ export type AppRole =
   | "client";
 
 export type ProfileStatus = "invited" | "active" | "suspended";
+export type ConnectChannel =
+  | "website"
+  | "whatsapp"
+  | "email"
+  | "facebook"
+  | "instagram"
+  | "telegram";
+export type ConnectConversationStatus =
+  | "open"
+  | "waiting"
+  | "pending"
+  | "resolved"
+  | "archived";
+export type ConnectAiMode = "ai_only" | "ai_first" | "human_only" | "paused";
+export type ConnectMessageSender =
+  | "visitor"
+  | "agent"
+  | "assistant"
+  | "system"
+  | "internal_note";
+export type ConnectWorkspaceMemberRole =
+  | "owner"
+  | "supervisor"
+  | "agent"
+  | "viewer";
 export type ClientCompanyStatus = "lead" | "active" | "paused" | "ended";
 export type ServiceCategory =
   | "customer_care"
@@ -229,6 +254,316 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      connect_assignments: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          conversation_id: string;
+          assigned_to: string | null;
+          assigned_by: string | null;
+          assigned_at: string;
+          ended_at: string | null;
+          note: string | null;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          conversation_id: string;
+          assigned_to?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string;
+          ended_at?: string | null;
+          note?: string | null;
+        };
+        Update: {
+          assigned_to?: string | null;
+          ended_at?: string | null;
+          note?: string | null;
+        };
+        Relationships: [];
+      };
+      connect_widget_sessions: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          widget_id: string;
+          visitor_id: string;
+          token_hash: string;
+          last_seen_at: string;
+          expires_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          widget_id: string;
+          visitor_id: string;
+          token_hash: string;
+          last_seen_at?: string;
+          expires_at: string;
+          created_at?: string;
+        };
+        Update: {
+          last_seen_at?: string;
+          expires_at?: string;
+        };
+        Relationships: [];
+      };
+      connect_audit_logs: {
+        Row: {
+          id: string;
+          workspace_id: string | null;
+          actor_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id?: string | null;
+          actor_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      connect_conversations: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          widget_id: string | null;
+          visitor_id: string | null;
+          channel: ConnectChannel;
+          status: ConnectConversationStatus;
+          ai_mode: ConnectAiMode;
+          priority: number;
+          subject: string | null;
+          customer_name: string | null;
+          customer_email: string | null;
+          customer_phone: string | null;
+          assigned_to: string | null;
+          last_message_at: string | null;
+          last_message_preview: string | null;
+          first_response_at: string | null;
+          resolved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          widget_id?: string | null;
+          visitor_id?: string | null;
+          channel?: ConnectChannel;
+          status?: ConnectConversationStatus;
+          ai_mode?: ConnectAiMode;
+          priority?: number;
+          subject?: string | null;
+          customer_name?: string | null;
+          customer_email?: string | null;
+          customer_phone?: string | null;
+          assigned_to?: string | null;
+          last_message_at?: string | null;
+          last_message_preview?: string | null;
+          first_response_at?: string | null;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: ConnectConversationStatus;
+          priority?: number;
+          assigned_to?: string | null;
+        };
+        Relationships: [];
+      };
+      connect_messages: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          conversation_id: string;
+          sender_type: ConnectMessageSender;
+          sender_id: string | null;
+          content: string;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          conversation_id: string;
+          sender_type: ConnectMessageSender;
+          sender_id?: string | null;
+          content: string;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      connect_visitors: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          visitor_key: string;
+          full_name: string | null;
+          email: string | null;
+          phone: string | null;
+          first_seen_at: string;
+          last_seen_at: string;
+          initial_url: string | null;
+          referrer_url: string | null;
+          user_agent: string | null;
+          country_code: string | null;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          visitor_key: string;
+          full_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          first_seen_at?: string;
+          last_seen_at?: string;
+          initial_url?: string | null;
+          referrer_url?: string | null;
+          user_agent?: string | null;
+          country_code?: string | null;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          full_name?: string | null;
+          email?: string | null;
+          phone?: string | null;
+          last_seen_at?: string;
+          metadata?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      connect_widget_domains: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          widget_id: string;
+          domain: string;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          widget_id: string;
+          domain: string;
+          active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          domain?: string;
+          active?: boolean;
+        };
+        Relationships: [];
+      };
+      connect_widgets: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          public_id: string;
+          name: string;
+          active: boolean;
+          public_config: Json;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          public_id?: string;
+          name: string;
+          active?: boolean;
+          public_config?: Json;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          active?: boolean;
+          public_config?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      connect_workspace_members: {
+        Row: {
+          id: string;
+          workspace_id: string;
+          profile_id: string;
+          member_role: ConnectWorkspaceMemberRole;
+          active: boolean;
+          capacity: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_id: string;
+          profile_id: string;
+          member_role?: ConnectWorkspaceMemberRole;
+          active?: boolean;
+          capacity?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          member_role?: ConnectWorkspaceMemberRole;
+          active?: boolean;
+          capacity?: number;
+        };
+        Relationships: [];
+      };
+      connect_workspaces: {
+        Row: {
+          id: string;
+          client_id: string | null;
+          name: string;
+          is_internal: boolean;
+          active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id?: string | null;
+          name: string;
+          is_internal?: boolean;
+          active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       departments: {
         Row: {
           id: string;
@@ -2182,7 +2517,27 @@ export type Database = {
           id?: string; task_id: string; depends_on_task_id: string;
           created_by: string; created_at?: string;
         };
-        Update: never;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      connect_rate_limit_windows: {
+        Row: {
+          bucket_key: string;
+          window_started_at: string;
+          request_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          bucket_key: string;
+          window_started_at?: string;
+          request_count: number;
+          updated_at?: string;
+        };
+        Update: {
+          window_started_at?: string;
+          request_count?: number;
+          updated_at?: string;
+        };
         Relationships: [];
       };
       task_comments: {
@@ -3245,6 +3600,40 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      connect_can_access_workspace: {
+        Args: { target_workspace_id: string };
+        Returns: boolean;
+      };
+      connect_enforce_rate_limit: {
+        Args: {
+          target_bucket_key: string;
+          target_limit: number;
+          target_window_seconds: number;
+        };
+        Returns: boolean;
+      };
+      connect_can_manage_workspace: {
+        Args: { target_workspace_id: string };
+        Returns: boolean;
+      };
+      connect_send_agent_message: {
+        Args: {
+          target_conversation_id: string;
+          target_content: string;
+        };
+        Returns: string;
+      };
+      connect_assign_conversation_to_self: {
+        Args: { target_conversation_id: string };
+        Returns: boolean;
+      };
+      connect_set_conversation_status: {
+        Args: {
+          target_conversation_id: string;
+          target_status: string;
+        };
+        Returns: boolean;
+      };
       consume_mobile_pin_login_bypass: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

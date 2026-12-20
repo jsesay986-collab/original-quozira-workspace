@@ -22,6 +22,7 @@ import { isApprovalsEnabled } from "@/lib/approvals/availability";
 import { isHrLifecycleEnabled } from "@/lib/hr/lifecycle-availability";
 import { isOfficeAdminEnabled } from "@/lib/office/availability";
 import { isPurchasingEnabled } from "@/lib/purchasing/availability";
+import { isConnectEnabled } from "@/lib/connect/availability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutWorkspaceUser } from "./actions";
 
@@ -181,6 +182,19 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
     navGroups.push({
       label: "Support",
       items: supportItems,
+    });
+  }
+
+  if (
+    isConnectEnabled() &&
+    ["super_admin", "admin", "manager", "employee"].includes(profile.role)
+  ) {
+    navGroups.push({
+      label: "QUOZIRA Connect",
+      items: [
+        { href: "/admin/connect", label: "Overview", icon: "dashboard", exact: true },
+        { href: "/admin/connect/inbox", label: "Live Inbox", icon: "activity" },
+      ],
     });
   }
 
