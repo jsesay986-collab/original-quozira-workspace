@@ -15,15 +15,15 @@ export function PageHeader({
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--brand-muted)]">
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight text-[var(--foreground)] sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--brand-muted)]">
             {description}
           </p>
         )}
@@ -50,14 +50,29 @@ export function Card({
 }
 
 const statusStyles: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  active: "bg-[#ddf7f4] text-[#0b635f] border-[#a5e8e2]",
+  approved: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  archived: "bg-slate-100 text-slate-700 border-slate-300",
+  completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  failed: "bg-red-50 text-red-800 border-red-200",
+  inactive: "bg-slate-100 text-slate-700 border-slate-300",
+  in_progress: "bg-sky-50 text-sky-800 border-sky-200",
+  information: "bg-sky-50 text-sky-800 border-sky-200",
+  overdue: "bg-red-50 text-red-800 border-red-200",
+  paid: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  pending: "bg-amber-50 text-amber-900 border-amber-200",
+  rejected: "bg-red-50 text-red-800 border-red-200",
+  resolved: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  urgent: "bg-red-50 text-red-800 border-red-200",
+  warning: "bg-amber-50 text-amber-900 border-amber-200",
   void: "bg-amber-50 text-amber-900 border-amber-200",
   deleted: "bg-red-50 text-red-800 border-red-200",
   invited: "bg-sky-50 text-sky-800 border-sky-200",
   suspended: "bg-slate-100 text-slate-700 border-slate-300",
   paused: "bg-amber-50 text-amber-900 border-amber-200",
   ended: "bg-slate-100 text-slate-700 border-slate-300",
-  lead: "bg-violet-50 text-violet-800 border-violet-200",
+  lead: "bg-sky-50 text-sky-800 border-sky-200",
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -87,8 +102,8 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-[var(--brand-radius-lg)] border border-dashed border-[var(--brand-border)] bg-white px-5 py-10 text-center shadow-sm">
-      <p className="text-base font-semibold text-slate-950">{title}</p>
-      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
+      <p className="text-base font-semibold text-[var(--foreground)]">{title}</p>
+      <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--brand-muted)]">
         {description}
       </p>
       {action && <div className="mt-5">{action}</div>}

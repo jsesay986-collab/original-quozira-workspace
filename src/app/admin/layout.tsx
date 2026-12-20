@@ -359,6 +359,7 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       }
       brandHref="/admin"
       navGroups={navGroups}
+      settingsHref={canManageWorkspace ? "/admin/settings" : undefined}
       signOutAction={signOutWorkspaceUser}
       variant="admin"
     >

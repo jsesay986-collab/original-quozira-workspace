@@ -30,8 +30,12 @@ export async function getAdminDashboardSummary() {
         .eq("status", "invited"),
       supabase
         .from("audit_logs")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", sevenDaysAgo),
+        .select("id, actor_id, action, entity_type, entity_id, created_at", {
+          count: "exact",
+        })
+        .gte("created_at", sevenDaysAgo)
+        .order("created_at", { ascending: false })
+        .limit(6),
       supabase
         .from("clients")
         .select("id", { count: "exact", head: true }),
@@ -116,6 +120,7 @@ export async function getAdminDashboardSummary() {
     activeProfiles: activeProfiles.count,
     invitedProfiles: invitedProfiles.count,
     recentAuditEvents: recentAuditEvents.count,
+    recentAuditActivity: recentAuditEvents.data,
     clientCompanies: clientCompanies.count,
     activeProjects,
     openTickets,

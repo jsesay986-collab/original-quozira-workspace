@@ -174,6 +174,7 @@ async function ClientPortal({ children }: { children: ReactNode }) {
       }
       brandHref="/portal"
       navGroups={navGroups}
+      settingsHref="/portal/account"
       signOutAction={signOutPortalUser}
       variant="portal"
     >

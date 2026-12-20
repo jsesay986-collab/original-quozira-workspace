@@ -5,6 +5,8 @@ import {
   taskStatusLabels,
   workPriorityLabels,
 } from "@/lib/admin/projects";
+import { LocalDateTime } from "@/components/local-date-time";
+import { isOfficeAdminEnabled } from "@/lib/office/availability";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
 import { isStaffWorkTrackingEnabled } from "@/lib/staff-work-tracking/availability";
 import type { AppRole } from "@/lib/supabase/database.types";
@@ -45,7 +47,7 @@ export async function StaffWorkOverview({
   const canTrackBillable = role === "manager" || role === "employee";
   const trackingEnabled = isStaffWorkTrackingEnabled();
 
-  const [projectsResult, membersResult, tasksResult, entriesResult] =
+  const [projectsResult, membersResult, tasksResult, entriesResult, meetingsResult] =
     await Promise.all([
       supabase
         .from("projects")
@@ -70,12 +72,22 @@ export async function StaffWorkOverview({
         .eq("employee_id", profileId)
         .gte("work_date", monthStartValue)
         .lt("work_date", nextMonthStart),
+      isOfficeAdminEnabled()
+        ? supabase
+            .from("office_meetings")
+            .select("id, title, starts_at, location")
+            .eq("status", "scheduled")
+            .gte("starts_at", new Date().toISOString())
+            .order("starts_at")
+            .limit(4)
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
   if (projectsResult.error) throw projectsResult.error;
   if (membersResult.error) throw membersResult.error;
   if (tasksResult.error) throw tasksResult.error;
   if (entriesResult.error) throw entriesResult.error;
+  if (meetingsResult.error) throw meetingsResult.error;
 
   const memberProjectIds = new Set(
     membersResult.data.map((membership) => membership.project_id)
@@ -335,6 +347,46 @@ export async function StaffWorkOverview({
           )}
         </Card>
       </div>
+
+      {isOfficeAdminEnabled() && (
+        <Card className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-semibold">Upcoming meetings</h3>
+            <Link
+              className="text-sm font-medium text-blue-800 hover:underline"
+              href="/admin/office"
+            >
+              Open office
+            </Link>
+          </div>
+          {meetingsResult.data.length === 0 ? (
+            <p className="text-sm text-zinc-600">
+              No upcoming meetings are scheduled.
+            </p>
+          ) : (
+            <ul className="divide-y divide-zinc-100">
+              {meetingsResult.data.map((meeting) => (
+                <li
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  key={meeting.id}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{meeting.title}</p>
+                    {meeting.location && (
+                      <p className="mt-1 truncate text-xs text-zinc-600">
+                        {meeting.location}
+                      </p>
+                    )}
+                  </div>
+                  <span className="shrink-0 text-xs text-zinc-600">
+                    <LocalDateTime value={meeting.starts_at} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       {trackingEnabled ? (
         <>

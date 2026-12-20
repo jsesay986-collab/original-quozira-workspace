@@ -136,6 +136,7 @@ async function FinanceWorkspace({ children }: { children: ReactNode }) {
       freshlyAuthenticatedMobileSession={freshlyAuthenticatedMobileSession}
       brandHref="/finance"
       navGroups={navGroups}
+      settingsHref={canManageWorkspace ? "/admin/settings" : undefined}
       signOutAction={signOutWorkspaceUser}
       variant="admin"
     >

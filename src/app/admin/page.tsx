@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { io } from "next/cache";
 import { requireStaffProfile } from "@/lib/auth/guards";
 import { getAdminDashboardSummary } from "@/lib/admin/dashboard";
 import { Card, PageHeader } from "@/components/ui";
+import { LocalDateTime } from "@/components/local-date-time";
 import { StaffWorkOverview } from "./staff-work-overview";
 import {
   isPhase4Enabled,
@@ -93,6 +95,42 @@ async function AdminDashboardContent() {
             />
           )}
         </div>
+      </section>
+
+      <section aria-label="Recent administrative activity" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Recent activity</h2>
+          <Link
+            className="text-sm font-medium text-[var(--brand-blue-hover)] underline underline-offset-4"
+            href="/admin/audit-logs"
+          >
+            View audit log
+          </Link>
+        </div>
+        <Card>
+          {summary.recentAuditActivity.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              No administrative activity has been recorded in the last 7 days.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--brand-border)]">
+              {summary.recentAuditActivity.map((event) => (
+                <li
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  key={event.id}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{event.action}</p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {event.entity_type}
+                    </p>
+                  </div>
+                  <LocalDateTime value={event.created_at} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </section>
       <StaffWorkOverview profileId={profile.id} role={profile.role} />
     </div>
