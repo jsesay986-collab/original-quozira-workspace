@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
-import { requireActiveProfile } from "@/lib/auth/guards";
+import {
+  getHomePathForRole,
+  requireActiveProfile,
+} from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getEmailConfigurationStatus } from "@/lib/phase6/email";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
@@ -26,6 +31,15 @@ async function NotificationsContent() {
   await io();
   if (!isPhase6Enabled()) notFound();
   const profile = await requireActiveProfile();
+  const overviewAction = (
+    <Link
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--brand-border)] px-4 text-sm font-semibold transition-colors hover:bg-[var(--brand-surface)]"
+      href={getHomePathForRole(profile.role)}
+    >
+      <ArrowLeft aria-hidden="true" size={16} />
+      Back to overview
+    </Link>
+  );
   const staffWorkTrackingEnabled = isStaffWorkTrackingEnabled();
   const phase8Enabled = isPhase8Enabled();
   const supabase = await createSupabaseServerClient();
@@ -98,7 +112,11 @@ async function NotificationsContent() {
       );
       return (
         <div className="space-y-7">
-          <PageHeader eyebrow="Workspace" title="Notifications" />
+          <PageHeader
+            actions={overviewAction}
+            eyebrow="Workspace"
+            title="Notifications"
+          />
           <Card className="border-red-200 bg-red-50 p-5">
             <h2 className="font-semibold text-red-950">
               Notifications could not be loaded
@@ -115,7 +133,11 @@ async function NotificationsContent() {
 
     return (
       <div className="space-y-7">
-        <PageHeader eyebrow="Workspace" title="Notifications" />
+        <PageHeader
+          actions={overviewAction}
+          eyebrow="Workspace"
+          title="Notifications"
+        />
         <Card className="border-amber-200 bg-amber-50 p-5">
           <h2 className="font-semibold text-amber-950">Phase 6 migration pending</h2>
           <p className="mt-2 text-sm leading-6 text-amber-900">
@@ -130,7 +152,11 @@ async function NotificationsContent() {
     console.error("Phase 6 notification query returned no data");
     return (
       <div className="space-y-7">
-        <PageHeader eyebrow="Workspace" title="Notifications" />
+        <PageHeader
+          actions={overviewAction}
+          eyebrow="Workspace"
+          title="Notifications"
+        />
         <Card className="border-red-200 bg-red-50 p-5">
           <h2 className="font-semibold text-red-950">
             Notifications could not be loaded
@@ -170,6 +196,7 @@ async function NotificationsContent() {
   return (
     <div className="space-y-7">
       <PageHeader
+        actions={overviewAction}
         eyebrow="Workspace"
         title="Notifications"
         description={`${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.`}

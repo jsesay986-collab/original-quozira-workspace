@@ -183,6 +183,48 @@ values (
   )
 );
 
+insert into public.connect_messages (
+  workspace_id, conversation_id, sender_type, content
+)
+select
+  conversation.workspace_id,
+  conversation.id,
+  'visitor',
+  'Please tell me more about your service.'
+from public.connect_conversations as conversation
+where conversation.id = '30000000-0000-0000-0000-000000000002';
+
+insert into connect_test_results (test_name, passed)
+values (
+  'New visitor message notifies workspace agents and administrators',
+  (
+    select count(*) = 2
+    from public.notifications
+    where type = 'chat_message'
+      and entity_id = '30000000-0000-0000-0000-000000000002'
+  )
+  and exists (
+    select 1
+    from public.notifications
+    where recipient_id = '10000000-0000-0000-0000-000000000001'
+      and type = 'chat_message'
+      and entity_id = '30000000-0000-0000-0000-000000000002'
+  )
+  and exists (
+    select 1
+    from public.notifications
+    where recipient_id = '10000000-0000-0000-0000-000000000003'
+      and type = 'chat_message'
+      and entity_id = '30000000-0000-0000-0000-000000000002'
+  )
+  and not exists (
+    select 1
+    from public.notifications
+    where recipient_id = '10000000-0000-0000-0000-000000000002'
+      and type = 'chat_message'
+  )
+);
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', false);
 select set_config('request.jwt.claims', '{"aal":"aal2","sub":"10000000-0000-0000-0000-000000000004"}', false);
 set role authenticated;

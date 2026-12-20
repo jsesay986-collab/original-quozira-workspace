@@ -29,6 +29,15 @@ function actionError(
     code: error.code,
     message: error.message,
   });
+  if (error.code === "42501") {
+    return {
+      message:
+        "The database denied this change. Apply the Connect workspace-member permissions migration in Supabase, then sign in again and retry.",
+    };
+  }
+  if (error.code === "23505") {
+    return { message: "This staff member is already assigned to that workspace." };
+  }
   return { message: `${label} failed. Please try again.` };
 }
 

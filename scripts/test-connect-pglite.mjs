@@ -17,6 +17,8 @@ const migrationPaths = [
   "supabase/migrations/20261224000200_connect_workspace_member_admin_grants.sql",
   "supabase/migrations/20261224000300_connect_admin_conversation_assignment.sql",
 ];
+const chatNotificationsMigration =
+  "supabase/migrations/20261224000400_connect_chat_notifications.sql";
 const testPath = path.join(
   root,
   "supabase",
@@ -67,6 +69,59 @@ try {
     await db.exec(await readFile(path.join(root, migrationPath), "utf8"));
   }
 
+  await db.exec(`
+    create table public.notifications (
+      id uuid primary key default gen_random_uuid(),
+      recipient_id uuid not null references public.profiles (id) on delete cascade,
+      type text not null,
+      title text not null,
+      body text not null,
+      entity_type text,
+      entity_id uuid,
+      created_at timestamptz not null default now()
+    );
+    create table public.notification_preferences (
+      recipient_id uuid primary key references public.profiles (id) on delete cascade,
+      in_app_enabled boolean not null default true,
+      chat_messages boolean not null default true
+    );
+    create function public.create_in_app_notification(
+      target_recipient_id uuid,
+      notification_type text,
+      notification_title text,
+      notification_body text,
+      notification_entity_type text,
+      notification_entity_id uuid
+    )
+    returns void language plpgsql security definer set search_path = ''
+    as $$
+    begin
+      if exists (
+        select 1
+        from public.notification_preferences
+        where recipient_id = target_recipient_id
+          and not in_app_enabled
+      ) then
+        return;
+      end if;
+      insert into public.notifications (
+        recipient_id, type, title, body, entity_type, entity_id
+      )
+      values (
+        target_recipient_id,
+        notification_type,
+        notification_title,
+        notification_body,
+        notification_entity_type,
+        notification_entity_id
+      );
+    end;
+    $$;
+  `);
+  await db.exec(
+    await readFile(path.join(root, chatNotificationsMigration), "utf8"),
+  );
+
   await db.query("select set_config('connect_core.local_only_test', 'on', false)");
   const results = await db.exec(await readFile(testPath, "utf8"));
   const assertions = results
@@ -77,13 +132,13 @@ try {
         typeof row.passed === "boolean",
     );
 
-  assert.equal(assertions.length, 15, "Expected fifteen Connect security assertions");
+  assert.equal(assertions.length, 16, "Expected sixteen Connect security assertions");
   assert.ok(
     assertions.every((row) => row.passed),
     `Connect assertions failed: ${JSON.stringify(assertions)}`,
   );
   console.table(assertions);
-  console.log(`Connect assertions: ${assertions.length}/15 passed.`);
+  console.log(`Connect assertions: ${assertions.length}/16 passed.`);
 } finally {
   await db.close();
 }

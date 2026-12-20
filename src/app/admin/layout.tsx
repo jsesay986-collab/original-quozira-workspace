@@ -23,6 +23,7 @@ import { isHrLifecycleEnabled } from "@/lib/hr/lifecycle-availability";
 import { isOfficeAdminEnabled } from "@/lib/office/availability";
 import { isPurchasingEnabled } from "@/lib/purchasing/availability";
 import { isConnectEnabled } from "@/lib/connect/availability";
+import { ConnectDesktopAlerts } from "@/app/admin/connect/desktop-alerts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOutWorkspaceUser } from "./actions";
 
@@ -391,6 +392,7 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
       signOutAction={signOutWorkspaceUser}
       variant="admin"
     >
+      {isConnectEnabled() && <ConnectDesktopAlerts />}
       {children}
     </AppShell>
   );
