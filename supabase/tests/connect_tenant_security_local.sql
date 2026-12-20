@@ -155,6 +155,34 @@ values (
   )
 );
 
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
+select set_config('request.jwt.claims', '{"aal":"aal2","sub":"10000000-0000-0000-0000-000000000001"}', false);
+set role authenticated;
+select public.connect_assign_conversation_to_self(
+  '30000000-0000-0000-0000-000000000002'
+);
+select public.connect_send_agent_message(
+  '30000000-0000-0000-0000-000000000002',
+  'An administrator reply from another workspace'
+);
+reset role;
+
+insert into connect_test_results (test_name, passed)
+values (
+  'Administrator can take over and reply across workspaces',
+  exists (
+    select 1
+    from public.connect_conversations as conversation
+    join public.connect_messages as message
+      on message.conversation_id = conversation.id
+    where conversation.id = '30000000-0000-0000-0000-000000000002'
+      and conversation.assigned_to = '10000000-0000-0000-0000-000000000001'
+      and message.sender_id = '10000000-0000-0000-0000-000000000001'
+      and message.sender_type = 'agent'
+      and message.content = 'An administrator reply from another workspace'
+  )
+);
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', false);
 select set_config('request.jwt.claims', '{"aal":"aal2","sub":"10000000-0000-0000-0000-000000000004"}', false);
 set role authenticated;
