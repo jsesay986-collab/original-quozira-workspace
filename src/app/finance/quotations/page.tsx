@@ -9,18 +9,30 @@ import { QuotationCreateForm } from "./quotation-create-form";
 
 export const instant = false;
 
-export default function QuotationsPage() {
+export default async function QuotationsPage({
+  searchParams,
+}: PageProps<"/finance/quotations">) {
+  const params = await searchParams;
+  if (params.year !== undefined && typeof params.year !== "string") {
+    throw new Error("Choose exactly one quotation year.");
+  }
+  const year = params.year ?? String(new Date().getFullYear());
+  if (!/^\d{4}$/.test(year)) {
+    throw new Error("Choose a valid quotation year.");
+  }
+
   return (
     <Suspense fallback={<p className="text-sm text-zinc-600">Loading quotations...</p>}>
-      <QuotationsContent />
+      <QuotationsContent year={year} />
     </Suspense>
   );
 }
 
-async function QuotationsContent() {
+async function QuotationsContent({ year }: { year: string }) {
   await io();
   if (!isPhase7Enabled()) notFound();
   const { supabase } = await requireFinanceAccess("view");
+  const canCreate = (await requireFinanceAccess("full")).profile.role !== "client";
   const [quotationResult, clientResult] = await Promise.all([
     supabase
       .from("quotations")
@@ -56,41 +68,121 @@ async function QuotationsContent() {
     );
   }
 
+  const yearQuotations = quotationResult.data.filter((quotation) =>
+    quotation.issue_date?.startsWith(year)
+  );
+  const quotationTotal = yearQuotations.reduce(
+    (total, quotation) => total + Number(quotation.total ?? 0),
+    0
+  );
+  const pendingCount = yearQuotations.filter(
+    (quotation) => quotation.status === "sent" || quotation.status === "draft"
+  ).length;
+  const clientNames = new Map(
+    clientResult.data.map((client) => [client.id, client.company_name])
+  );
+  const money = (value: number) =>
+    `USD ${value.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
   return (
-    <div className="space-y-7">
+    <div className="finance-document-shell space-y-7">
+      <nav aria-label="Finance documents" className="finance-document-tabs">
+        <Link href="/finance">Dashboard</Link>
+        <Link aria-current="page" className="active" href="/finance/quotations">
+          Quotations
+        </Link>
+        <Link href="/finance/invoices">Invoices</Link>
+        <Link href="/finance/payments">Payments</Link>
+      </nav>
       <PageHeader
         eyebrow="Finance"
         title="Quotations"
-        description="Create and track client quotations. A saved quotation is sent to the client workspace."
+        description="Create and track client quotations and estimates."
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            <form action="/finance/quotations" className="flex items-end gap-2" method="get">
+              <label className="space-y-1 text-sm font-medium" htmlFor="quotation-year">
+                Year
+                <input
+                  className="block min-h-11 w-28 rounded-[var(--brand-radius-sm)] border border-[var(--brand-border)] bg-white px-3"
+                  defaultValue={year}
+                  id="quotation-year"
+                  name="year"
+                  pattern="[0-9]{4}"
+                  required
+                  type="text"
+                />
+              </label>
+              <button className="finance-action-secondary min-h-11" type="submit">
+                View
+              </button>
+            </form>
+            {canCreate && (
+              <a className="finance-action-primary min-h-11" href="#create-quotation">
+                New quotation
+              </a>
+            )}
+          </div>
+        }
       />
-      <QuotationCreateForm
-        canCreate={(await requireFinanceAccess("full")).profile.role !== "client"}
-        clients={clientResult.data.map((client) => ({
-          id: client.id,
-          name: client.company_name,
-        }))}
-      />
-      {quotationResult.data.length === 0 ? (
+      <section
+        aria-label={`Quotation totals for ${year}`}
+        className="grid gap-4 sm:grid-cols-3"
+      >
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{yearQuotations.length}</p>
+          <p className="finance-kpi-label">Quotations in {year}</p>
+        </Card>
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{pendingCount}</p>
+          <p className="finance-kpi-label">Waiting for a response</p>
+        </Card>
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{money(quotationTotal)}</p>
+          <p className="finance-kpi-label">Estimated total</p>
+        </Card>
+      </section>
+      {canCreate && (
+        <details className="finance-create-panel" id="create-quotation">
+          <summary>Create a new quotation</summary>
+          <div className="mt-5">
+            <QuotationCreateForm
+              canCreate={canCreate}
+              clients={clientResult.data.map((client) => ({
+                id: client.id,
+                name: client.company_name,
+              }))}
+            />
+          </div>
+        </details>
+      )}
+      {yearQuotations.length === 0 ? (
         <EmptyState
-          title="No quotations"
-          description="Create the first quotation when this module is approved for use."
+          title={`No quotations in ${year}`}
+          description="Create a quotation or choose another year."
         />
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 text-xs uppercase tracking-wide text-zinc-500">
+        <Card className="finance-document-card">
+          <h2 className="text-lg font-semibold">Latest quotations</h2>
+          <div className="mt-4 overflow-x-auto">
+          <table className="finance-document-table">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Number</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Issued</th>
-                <th className="px-4 py-3">Expires</th>
-                <th className="px-4 py-3 text-right">Total</th>
+                <th>Number</th>
+                <th>Client</th>
+                <th>Status</th>
+                <th>Issued</th>
+                <th>Expires</th>
+                <th className="text-right">Total</th>
               </tr>
             </thead>
             <tbody>
-              {quotationResult.data.map((quotation) => (
-                <tr className="border-b border-zinc-100 last:border-0" key={quotation.id}>
-                  <td className="px-4 py-3 font-medium">
+              {yearQuotations.map((quotation) => (
+                <tr key={quotation.id}>
+                  <td className="font-medium">
                     <div className="space-y-1">
                       <Link className="underline" href={`/finance/documents/quotation/${quotation.id}/print?format=pdf&lang=en`}>
                         {quotation.quotation_number}
@@ -113,16 +205,18 @@ async function QuotationsContent() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3"><StatusBadge status={quotation.status} /></td>
-                  <td className="px-4 py-3">{quotation.issue_date}</td>
-                  <td className="px-4 py-3">{quotation.expiry_date}</td>
-                  <td className="px-4 py-3 text-right">
-                    USD {Number(quotation.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  <td>{clientNames.get(quotation.client_id) ?? "Client unavailable"}</td>
+                  <td><StatusBadge status={quotation.status} /></td>
+                  <td>{quotation.issue_date}</td>
+                  <td>{quotation.expiry_date}</td>
+                  <td className="text-right">
+                    {money(Number(quotation.total))}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </Card>
       )}
     </div>

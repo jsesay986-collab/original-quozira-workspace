@@ -87,6 +87,13 @@ Configure these only in the explicitly approved production project:
 
 Use `workspace.quozira.com` as the production Site URL only after DNS and deployment approval. Do not use the website project URL or the local URL.
 
+For production invitations and password recovery:
+
+- Set the Vercel production `NEXT_PUBLIC_SITE_URL` to `https://workspace.quozira.com`. Production redirects are pinned to this canonical Workspace origin by `getWorkspaceUrl()`; keep local and preview settings separate.
+- Set Supabase Auth **Site URL** to `https://workspace.quozira.com` and allow `https://workspace.quozira.com/**` in the redirect URL list.
+- In **Auth → Email Templates → Invite user**, set the subject to `You're invited to Quozira Workspace` and paste `docs/email-templates/invite-user.html` as the HTML body. Preserve the dynamic `{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}` link: the application supplies the custom-domain redirect with `type=invite`, then verifies the resulting token hash through Supabase Auth before password setup.
+- Apply and verify these settings in the approved production Supabase project. Do not change production Auth settings until deployment/DNS approval.
+
 ### Storage
 
 Create private buckets and verify:

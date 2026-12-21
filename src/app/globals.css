@@ -146,6 +146,173 @@ html[data-theme="dark"] #workspace-main table thead {
   background-color: #172a41;
 }
 
+.finance-document-shell {
+  --finance-navy: #153b63;
+  --finance-blue: #2f7ed8;
+  --finance-yellow: #ffd447;
+}
+
+.finance-document-tabs {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-radius: var(--brand-radius-lg);
+  background: var(--finance-navy);
+  padding: 0.25rem;
+  box-shadow: 0 8px 22px rgba(21, 59, 99, 0.12);
+}
+
+.finance-document-tabs a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  flex: 0 0 auto;
+  align-items: center;
+  border-radius: 0.55rem;
+  padding-inline: 1rem;
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.finance-document-tabs a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.finance-document-tabs a.active {
+  background: var(--finance-yellow);
+  color: #102d50;
+}
+
+.finance-action-primary,
+.finance-action-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--brand-radius-sm);
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(16, 45, 80, 0.08);
+}
+
+.finance-action-primary {
+  background: var(--finance-blue);
+  color: white;
+}
+
+.finance-action-primary:hover {
+  background: #236abd;
+}
+
+.finance-action-secondary {
+  border: 1px solid #e4ba25;
+  background: var(--finance-yellow);
+  color: #102d50;
+}
+
+.finance-kpi-card {
+  min-height: 112px;
+  border-top: 3px solid var(--finance-blue);
+}
+
+.finance-kpi-value {
+  overflow-wrap: anywhere;
+  color: var(--foreground);
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-kpi-label {
+  margin-top: 0.55rem;
+  color: var(--brand-muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.finance-create-panel {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-radius-lg);
+  background: var(--brand-card);
+  box-shadow: var(--brand-shadow-card);
+  overflow: hidden;
+}
+
+.finance-create-panel summary {
+  min-height: 3.25rem;
+  cursor: pointer;
+  list-style-position: inside;
+  padding: 1rem 1.25rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.finance-create-panel > div {
+  border-top: 1px solid var(--brand-border);
+  padding-inline: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.finance-document-card {
+  min-width: 0;
+  padding: 1.25rem;
+}
+
+.finance-document-table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.finance-document-table th {
+  border-bottom: 1px solid var(--brand-border);
+  background: #f3f6fa;
+  padding: 0.75rem 1rem;
+  color: var(--brand-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.finance-document-table td {
+  border-bottom: 1px solid var(--brand-border);
+  padding: 0.75rem 1rem;
+  vertical-align: middle;
+}
+
+.finance-document-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.finance-document-table tbody tr:hover {
+  background: color-mix(in srgb, var(--brand-surface) 72%, transparent);
+}
+
+html[data-theme="dark"] .finance-document-table th {
+  background: #172a41;
+}
+
+@media (max-width: 640px) {
+  .finance-document-tabs {
+    border-radius: 0.75rem;
+  }
+
+  .finance-action-primary,
+  .finance-action-secondary {
+    min-width: 7.25rem;
+  }
+}
+
 /* Safe area support for mobile devices (notch, home indicator) */
 @supports (padding: env(safe-area-inset-top)) {
   body {

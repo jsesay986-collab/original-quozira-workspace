@@ -13,15 +13,26 @@ import { PaymentClaimReviewForm } from "./payment-claim-review-form";
 
 export const instant = false;
 
-export default function InvoicesPage() {
+export default async function InvoicesPage({
+  searchParams,
+}: PageProps<"/finance/invoices">) {
+  const params = await searchParams;
+  if (params.year !== undefined && typeof params.year !== "string") {
+    throw new Error("Choose exactly one invoice year.");
+  }
+  const year = params.year ?? String(new Date().getFullYear());
+  if (!/^\d{4}$/.test(year)) {
+    throw new Error("Choose a valid invoice year.");
+  }
+
   return (
     <Suspense fallback={<p className="text-sm text-zinc-600">Loading invoices...</p>}>
-      <InvoicesContent />
+      <InvoicesContent year={year} />
     </Suspense>
   );
 }
 
-async function InvoicesContent() {
+async function InvoicesContent({ year }: { year: string }) {
   await io();
   if (!isPhase7Enabled()) notFound();
   const { supabase, profile } = await requireFinanceAccess("view");
@@ -89,32 +100,121 @@ async function InvoicesContent() {
 
   void profile;
 
+  const yearInvoices = invoiceResult.data.filter((invoice) =>
+    invoice.issue_date?.startsWith(year)
+  );
+  const invoiceTotal = yearInvoices.reduce(
+    (total, invoice) => total + Number(invoice.total ?? 0),
+    0
+  );
+  const invoicePaid = yearInvoices.reduce(
+    (total, invoice) => total + Number(invoice.amount_paid ?? 0),
+    0
+  );
+  const invoiceBalance = yearInvoices.reduce(
+    (total, invoice) => total + Number(invoice.balance_due ?? 0),
+    0
+  );
+  const overdueCount = yearInvoices.filter(
+    (invoice) =>
+      getInvoiceDisplayStatus(
+        invoice.status,
+        invoice.due_date,
+        Number(invoice.balance_due)
+      ) === "overdue"
+  ).length;
+  const outstandingInvoices = yearInvoices.filter(
+    (invoice) => Number(invoice.balance_due) > 0
+  );
+  const clientNames = new Map(
+    clientResult.data.map((client) => [client.id, client.company_name])
+  );
+  const money = (value: number) =>
+    `USD ${value.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
   return (
-    <div className="space-y-7">
+    <div className="finance-document-shell space-y-7">
+      <nav aria-label="Finance documents" className="finance-document-tabs">
+        <Link href="/finance">Dashboard</Link>
+        <Link href="/finance/quotations">Quotations</Link>
+        <Link aria-current="page" className="active" href="/finance/invoices">
+          Invoices
+        </Link>
+        <Link href="/finance/payments">Payments</Link>
+      </nav>
       <PageHeader
         eyebrow="Finance"
         title="Invoices"
-        description="Draft and track invoices. No online payment processing is enabled."
+        description="Create and track invoices, balances and overdue payments."
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            <form action="/finance/invoices" className="flex items-end gap-2" method="get">
+              <label className="space-y-1 text-sm font-medium" htmlFor="invoice-year">
+                Year
+                <input
+                  className="block min-h-11 w-28 rounded-[var(--brand-radius-sm)] border border-[var(--brand-border)] bg-white px-3"
+                  defaultValue={year}
+                  id="invoice-year"
+                  name="year"
+                  pattern="[0-9]{4}"
+                  required
+                  type="text"
+                />
+              </label>
+              <button className="finance-action-secondary min-h-11" type="submit">
+                View
+              </button>
+            </form>
+            {canCreate && (
+              <a className="finance-action-primary min-h-11" href="#create-invoice">
+                New invoice
+              </a>
+            )}
+          </div>
+        }
       />
+      <section
+        aria-label={`Invoice totals for ${year}`}
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{money(invoiceTotal)}</p>
+          <p className="finance-kpi-label">Invoiced in {year}</p>
+        </Card>
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{money(invoicePaid)}</p>
+          <p className="finance-kpi-label">Collected</p>
+        </Card>
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{money(invoiceBalance)}</p>
+          <p className="finance-kpi-label">Balance due</p>
+        </Card>
+        <Card className="finance-kpi-card">
+          <p className="finance-kpi-value">{overdueCount}</p>
+          <p className="finance-kpi-label">
+            Overdue invoice{overdueCount === 1 ? "" : "s"}
+          </p>
+        </Card>
+      </section>
       {canCreate && (
-        <a
-          className="inline-flex min-h-10 items-center rounded-lg border border-zinc-300 px-3 text-sm font-medium underline"
-          href="/api/finance/invoices/statement"
-        >
-          Download invoice statement (CSV)
-        </a>
-      )}
-      {canCreate && (
-        <InvoiceCreateForm
-          clients={clientResult.data.map((client) => ({
-            id: client.id,
-            name: client.company_name,
-          }))}
-          quotations={quotationResult.data.map((quotation) => ({
-            id: quotation.id,
-            number: quotation.quotation_number,
-          }))}
-        />
+        <details className="finance-create-panel" id="create-invoice">
+          <summary>Create a new invoice</summary>
+          <div className="mt-5">
+            <InvoiceCreateForm
+              clients={clientResult.data.map((client) => ({
+                id: client.id,
+                name: client.company_name,
+              }))}
+              quotations={quotationResult.data.map((quotation) => ({
+                id: quotation.id,
+                number: quotation.quotation_number,
+              }))}
+            />
+          </div>
+        </details>
       )}
       {pendingClaims.length > 0 && (
         <Card className="space-y-4 p-5">
@@ -143,72 +243,94 @@ async function InvoicesContent() {
           })}
         </Card>
       )}
-      {invoiceResult.data.length === 0 ? (
+      {yearInvoices.length === 0 ? (
         <EmptyState
-          title="No invoices"
-          description="Create the first invoice when this module is approved for use."
+          title={`No invoices in ${year}`}
+          description="Create an invoice or choose another year."
         />
       ) : (
-        <Card className="overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 text-xs uppercase tracking-wide text-zinc-500">
-              <tr>
-                <th className="px-4 py-3">Number</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Issued</th>
-                <th className="px-4 py-3">Due</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 text-right">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoiceResult.data.map((invoice) => (
-                <tr className="border-b border-zinc-100 last:border-0" key={invoice.id}>
-                  <td className="px-4 py-3 font-medium">
-                    <div className="space-y-1">
-                      <Link className="underline" href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=en`}>
-                        {invoice.invoice_number}
-                      </Link>
-                      <div className="flex flex-wrap gap-2 text-xs font-normal">
-                        {[
-                          ["en", "EN"],
-                          ["fr", "FR"],
-                          ["es", "ES"],
-                          ["pt", "PT"],
-                        ].map(([lang, label]) => (
-                          <Link
-                            className="text-blue-800 underline"
-                            href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=${lang}`}
-                            key={lang}
-                          >
-                            {label}
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Card className="finance-document-card">
+            <h2 className="text-lg font-semibold">To collect</h2>
+            {outstandingInvoices.length === 0 ? (
+              <p className="mt-4 text-sm text-[var(--brand-muted)]">
+                No invoices are waiting for payment.
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="finance-document-table">
+                  <thead>
+                    <tr>
+                      <th>Number</th>
+                      <th>Client</th>
+                      <th className="text-right">Balance</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outstandingInvoices.map((invoice) => (
+                      <tr key={invoice.id}>
+                        <td className="font-medium">
+                          <Link href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=en`}>
+                            {invoice.invoice_number}
                           </Link>
-                        ))}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge
-                      status={getInvoiceDisplayStatus(
-                        invoice.status,
-                        invoice.due_date,
-                        Number(invoice.balance_due)
-                      )}
-                    />
-                  </td>
-                  <td className="px-4 py-3">{invoice.issue_date}</td>
-                  <td className="px-4 py-3">{invoice.due_date}</td>
-                  <td className="px-4 py-3 text-right">
-                    USD {Number(invoice.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    USD {Number(invoice.balance_due).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+                        </td>
+                        <td>{clientNames.get(invoice.client_id) ?? "Client unavailable"}</td>
+                        <td className="text-right">{money(Number(invoice.balance_due))}</td>
+                        <td>
+                          <StatusBadge
+                            status={getInvoiceDisplayStatus(
+                              invoice.status,
+                              invoice.due_date,
+                              Number(invoice.balance_due)
+                            )}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+          <Card className="finance-document-card">
+            <h2 className="text-lg font-semibold">Latest documents</h2>
+            <div className="mt-4 overflow-x-auto">
+              <table className="finance-document-table">
+                <thead>
+                  <tr>
+                    <th>Number</th>
+                    <th>Client</th>
+                    <th className="text-right">Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {yearInvoices.slice(0, 8).map((invoice) => (
+                    <tr key={invoice.id}>
+                      <td className="font-medium">
+                        <Link href={`/finance/documents/invoice/${invoice.id}/print?format=pdf&lang=en`}>
+                          {invoice.invoice_number}
+                        </Link>
+                      </td>
+                      <td>{clientNames.get(invoice.client_id) ?? "Client unavailable"}</td>
+                      <td className="text-right">{money(Number(invoice.total))}</td>
+                      <td>
+                        <StatusBadge
+                          status={getInvoiceDisplayStatus(
+                            invoice.status,
+                            invoice.due_date,
+                            Number(invoice.balance_due)
+                          )}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
       )}
     </div>
   );
