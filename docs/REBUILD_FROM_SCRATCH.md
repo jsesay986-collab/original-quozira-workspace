@@ -91,7 +91,8 @@ For production invitations and password recovery:
 
 - Set the Vercel production `NEXT_PUBLIC_SITE_URL` to `https://workspace.quozira.com`. Production redirects are pinned to this canonical Workspace origin by `getWorkspaceUrl()`; keep local and preview settings separate.
 - Set Supabase Auth **Site URL** to `https://workspace.quozira.com` and allow `https://workspace.quozira.com/**` in the redirect URL list.
-- In **Auth → Email Templates → Invite user**, set the subject to `You're invited to Quozira Workspace` and paste `docs/email-templates/invite-user.html` as the HTML body. Preserve the dynamic `{{ .RedirectTo }}&amp;token_hash={{ .TokenHash }}` link: the application supplies the custom-domain redirect with `type=invite`, then verifies the resulting token hash through Supabase Auth before password setup.
+- In **Auth → Email Templates → Invite user**, set the subject to `You're invited to Quozira Workspace` and paste `docs/email-templates/invite-user.html` as the HTML body. Its button and fallback link target `https://workspace.quozira.com/auth/invite/confirm?type=invite` and append Supabase's dynamic `{{ .TokenHash }}`. This avoids falling back to a stale Supabase Site URL while preserving the app's `verifyOtp` token verification and password setup.
+- In **Auth → Email Templates → Magic Link**, update the existing template from `docs/email-templates/magic-link.html` too. Invited users who already have a confirmed Auth account are resent a magic link; that template must target the same callback with `type=magiclink` and the dynamic token hash.
 - Apply and verify these settings in the approved production Supabase project. Do not change production Auth settings until deployment/DNS approval.
 
 ### Storage
