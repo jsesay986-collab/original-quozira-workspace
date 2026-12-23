@@ -11,7 +11,7 @@ export function QuoziraLogo({
 }: QuoziraLogoProps) {
   return (
     <span
-      className={`inline-grid shrink-0 overflow-hidden rounded-xl bg-[#07153a] ${className}`}
+      className={`inline-grid shrink-0 ${className}`}
       style={{ height: size, width: size }}
     >
       <span aria-hidden="true" className="sr-only">Quozira</span>

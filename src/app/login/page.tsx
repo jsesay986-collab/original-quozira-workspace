@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
-import { QuoziraLogo } from "@/components/quozira-logo";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
 
 export const metadata = {
@@ -38,10 +37,7 @@ async function LoginContent({
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-[-5rem] size-96 rounded-full bg-cyan-300/10 blur-3xl" />
       <section className="auth-card auth-card-login relative w-full max-w-md rounded-[var(--brand-radius-lg)] border border-white/10 bg-white p-6 shadow-[var(--brand-shadow-menu)] sm:p-8">
         <div className="auth-card-heading mb-8 space-y-3">
-          <div className="flex items-center gap-3">
-            <QuoziraLogo size={32} />
-            <QuoziraWordmark className="h-7 w-[102px] object-contain object-left" />
-          </div>
+          <QuoziraWordmark className="h-10 w-auto max-w-full object-contain object-left" />
           <h1 className="text-[1.65rem] font-semibold leading-tight tracking-tight text-slate-950">
             Sign in to your account
           </h1>
