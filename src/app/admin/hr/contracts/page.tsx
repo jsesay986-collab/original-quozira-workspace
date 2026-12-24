@@ -130,7 +130,7 @@ export default async function HrContractsPage({
           <div className="md:col-span-2 space-y-4 border-t border-zinc-200 pt-5">
             <h3 className="text-base font-semibold">Contract articles — French and English</h3>
             <p className="text-sm text-zinc-600">
-              Enter the contract wording in both languages. The PDF will include both versions; no language choice is required.
+              Enter the contract wording in both languages. When downloading, choose English or French; the PDF will print only the selected language.
             </p>
             {Array.from({ length: 12 }, (_, index) => index + 1).map((number) => (
               <fieldset className="grid gap-3 rounded-lg border border-zinc-200 p-4 md:grid-cols-2" key={number}>
@@ -173,9 +173,22 @@ export default async function HrContractsPage({
                 <p className="font-semibold">{contract.employee_name}</p>
                 <p className="text-sm text-zinc-600">{contract.contract_number} · {contract.contract_type} · {contract.position} · {contract.status}</p>
               </div>
-              <a className="text-sm font-medium underline" download href={`/api/admin/hr/contracts/${contract.id}/pdf`}>
-                Download PDF
-              </a>
+              <div className="flex gap-3">
+                <a
+                  className="text-sm font-medium underline"
+                  download
+                  href={`/api/admin/hr/contracts/${contract.id}/pdf?lang=en`}
+                >
+                  Download English PDF
+                </a>
+                <a
+                  className="text-sm font-medium underline"
+                  download
+                  href={`/api/admin/hr/contracts/${contract.id}/pdf?lang=fr`}
+                >
+                  Télécharger PDF français
+                </a>
+              </div>
             </article>
           ))
         )}
