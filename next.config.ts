@@ -46,6 +46,23 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...[
+        "/quozira-icon-20261224.svg",
+        "/quozira-icon-48-20261224.png",
+        "/quozira-icon-96-20261224.png",
+        "/quozira-icon-144-20261224.png",
+        "/quozira-icon-192-20261224.png",
+        "/quozira-icon-512-20261224.png",
+        "/apple-touch-icon-180-20261224.png",
+      ].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      })),
     ];
   },
   turbopack: {
