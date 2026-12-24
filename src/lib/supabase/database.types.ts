@@ -1244,6 +1244,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      hr_stage_contracts: {
+        Row: {
+          id: string;
+          contract_number: string;
+          contract_type: "internship";
+          employee_name: string;
+          position: string;
+          manager_id: string | null;
+          start_date: string;
+          end_date: string;
+          monthly_allowance: number | null;
+          currency: string;
+          fields: Json;
+          status: "draft" | "final";
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          contract_number: string;
+          contract_type?: "internship";
+          employee_name: string;
+          position: string;
+          manager_id?: string | null;
+          start_date: string;
+          end_date: string;
+          monthly_allowance?: number | null;
+          currency?: string;
+          fields?: Json;
+          status?: "draft" | "final";
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          contract_number?: string;
+          contract_type?: "internship";
+          employee_name?: string;
+          position?: string;
+          manager_id?: string | null;
+          start_date?: string;
+          end_date?: string;
+          monthly_allowance?: number | null;
+          currency?: string;
+          fields?: Json;
+          status?: "draft" | "final";
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       hr_onboarding_items: {
         Row: {
           id: string;

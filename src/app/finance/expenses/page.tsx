@@ -169,7 +169,12 @@ async function ExpensesPageContent({
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <p className="font-semibold">{expense.payee}</p>
+                      <Link
+                        className="font-semibold underline underline-offset-4"
+                        href={`/finance/expenses/${expense.id}`}
+                      >
+                        {expense.payee}
+                      </Link>
                       <p className="mt-1 text-sm text-zinc-600">
                         {expense.expense_date} · {categoryNames.get(expense.category_id) ?? "Unlisted category"}
                         {expense.client_id
@@ -185,6 +190,21 @@ async function ExpensesPageContent({
                         {expense.status}
                       </span>
                     </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Link
+                      className="text-sm font-medium text-zinc-800 underline underline-offset-4"
+                      href={`/finance/expenses/${expense.id}`}
+                    >
+                      View expense
+                    </Link>
+                    <a
+                      className="text-sm font-medium text-zinc-800 underline underline-offset-4"
+                      download
+                      href={`/api/finance/expenses/${expense.id}/pdf`}
+                    >
+                      Download PDF
+                    </a>
                   </div>
                   {expense.status === "void" && (
                     <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">

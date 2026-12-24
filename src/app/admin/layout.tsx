@@ -268,6 +268,11 @@ async function AdminWorkspace({ children }: { children: ReactNode }) {
         icon: "clipboard",
       },
       {
+        href: "/admin/hr/contracts",
+        label: "Contracts",
+        icon: "scroll",
+      },
+      {
         href: "/admin/hr/reviews",
         label: "Reviews",
         icon: "bar-chart",
