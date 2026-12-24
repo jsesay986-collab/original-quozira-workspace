@@ -46,7 +46,7 @@ export async function GET(
     page.drawImage(logo, { x: right - width, y: page.getHeight() - margin - height, width, height });
   } catch {}
 
-  page.drawText("CONTRAT DE STAGE", { x: margin, y: page.getHeight() - 100, size: 18, font: bold });
+  page.drawText(contract.contract_type, { x: margin, y: page.getHeight() - 100, size: 18, font: bold });
 
   const lines: [string, string][] = [
     ["Nom", contract.employee_name],
@@ -76,32 +76,60 @@ export async function GET(
     y -= 24;
   }
 
-  const articles = [
-    ["ARTICLE 1 : OBJET", "Définir les conditions et modalités du stage effectué au sein de l'entreprise."],
-    ["ARTICLE 2 : DURÉE", `Le stage est prévu du ${contract.start_date} au ${contract.end_date}.`],
-    ["ARTICLE 3 : LIEU D'EXECUTION", "Le stage est effectué dans les locaux et lieux désignés par l'entreprise."],
-    ["ARTICLE 4 : ACCOMPAGNEMENT", "Le stagiaire est encadré par un superviseur pour l'accompagnement pédagogique."],
-    ["ARTICLE 5 : DURÉE ET HORAIRE", "Les horaires sont modulables selon l'activité et la législation applicable."],
-    ["ARTICLE 6 : STATUT ET INDEMNITE", contract.monthly_allowance ? `L'indemnité mensuelle prévue est ${contract.monthly_allowance} ${contract.currency}.` : "Les modalités d'indemnité sont à compléter."],
-    ["ARTICLE 7 : RUPTURE", "Le contrat peut prendre fin avant terme selon les conditions convenues entre les parties."],
-    ["ARTICLE 8 : CONFIDENTIALITÉ", "Le stagiaire respecte la confidentialité des données, documents et informations de l'entreprise."],
-    ["ARTICLE 9 : EXCLUSIVITÉ", "Le stagiaire s'engage à exercer ses fonctions dans le respect des intérêts de l'entreprise."],
-    ["ARTICLE 10 : RELATIONS EXTERIEURES", "Le stagiaire doit respecter les règles de bonne foi et d'impartialité."],
-    ["ARTICLE 11 : TEXTES APPLICABLES", "Code du travail, conventions collectives et règlements internes applicables."],
-    ["ARTICLE 12 : LITIGES", "Les parties tentent de résoudre tout litige à l'amiable avant toute autre procédure."],
-  ];
-
-  y -= 12;
-  for (const [title, text] of articles) {
-    if (y < 90) {
-      page = pdf.addPage([595.28, 841.89]);
-      y = page.getHeight() - margin;
+  const wrapText = (text: string, maxCharacters = 92) => {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (candidate.length > maxCharacters && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
     }
-    page.drawText(title, { x: margin, y, size: 10, font: bold });
-    y -= 16;
-    page.drawText(text, { x: margin, y, size: 9, font: regular, maxWidth: right - margin, lineHeight: 11 });
-    y -= 38;
-  }
+    if (line) lines.push(line);
+    return lines.length > 0 ? lines : [""];
+  };
+
+  const drawArticles = (language: "fr" | "en") => {
+    page = pdf.addPage([595.28, 841.89]);
+    y = page.getHeight() - margin;
+    page.drawText(language === "fr" ? `${contract.contract_type} — FRANÇAIS` : `${contract.contract_type} — ENGLISH`, {
+      x: margin,
+      y,
+      size: 16,
+      font: bold,
+    });
+    y -= 36;
+    for (let number = 1; number <= 12; number += 1) {
+      const title =
+        language === "fr"
+          ? `ARTICLE ${number}`
+          : `ARTICLE ${number}`;
+      const text = fields[`article_${number}_${language}`] || "";
+      const lines = wrapText(text);
+      if (y < 90 + lines.length * 12) {
+        page = pdf.addPage([595.28, 841.89]);
+        y = page.getHeight() - margin;
+      }
+      page.drawText(title, { x: margin, y, size: 10, font: bold });
+      y -= 16;
+      for (const line of lines) {
+        if (y < 70) {
+          page = pdf.addPage([595.28, 841.89]);
+          y = page.getHeight() - margin;
+        }
+        page.drawText(line, { x: margin, y, size: 9, font: regular, maxWidth: right - margin });
+        y -= 12;
+      }
+      y -= 14;
+    }
+  };
+
+  drawArticles("fr");
+  drawArticles("en");
 
   page = pdf.addPage([595.28, 841.89]);
   page.drawText("SIGNATURES", { x: margin, y: page.getHeight() - 70, size: 18, font: bold });

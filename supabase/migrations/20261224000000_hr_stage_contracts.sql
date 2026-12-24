@@ -1,8 +1,16 @@
 create table public.hr_stage_contracts (
   id uuid primary key default gen_random_uuid(),
   contract_number text not null unique,
-  contract_type text not null default 'internship'
-    check (contract_type = 'internship'),
+  contract_type text not null
+    check (contract_type in (
+      'Internship / stage',
+      'Permanent / CDI',
+      'Fixed-term / CDD',
+      'Probation / trial',
+      'Consultancy / service',
+      'Part-time',
+      'Temporary / casual'
+    )),
   employee_name text not null,
   position text not null,
   manager_id uuid references public.profiles (id) on delete restrict,

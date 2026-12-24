@@ -77,8 +77,21 @@ export default async function HrContractsPage({
       )}
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 className="text-lg font-semibold">New stage contract</h2>
+        <h2 className="text-lg font-semibold">New employee contract</h2>
         <form action={createStageContract} className="mt-4 grid gap-4 md:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium md:col-span-2">
+            Contract type
+            <select className={inputClass} name="contract_type" required defaultValue="">
+              <option value="" disabled>Select a contract type</option>
+              <option>Internship / stage</option>
+              <option>Permanent / CDI</option>
+              <option>Fixed-term / CDD</option>
+              <option>Probation / trial</option>
+              <option>Consultancy / service</option>
+              <option>Part-time</option>
+              <option>Temporary / casual</option>
+            </select>
+          </label>
           {[
             ["contract_number", "Contract number", "text", true],
             ["employee_name", "Nom", "text", true],
@@ -114,6 +127,33 @@ export default async function HrContractsPage({
               ))}
             </select>
           </label>
+          <div className="md:col-span-2 space-y-4 border-t border-zinc-200 pt-5">
+            <h3 className="text-base font-semibold">Contract articles — French and English</h3>
+            <p className="text-sm text-zinc-600">
+              Enter the contract wording in both languages. The PDF will include both versions; no language choice is required.
+            </p>
+            {Array.from({ length: 12 }, (_, index) => index + 1).map((number) => (
+              <fieldset className="grid gap-3 rounded-lg border border-zinc-200 p-4 md:grid-cols-2" key={number}>
+                <legend className="px-2 text-sm font-semibold">Article {number}</legend>
+                <label className="space-y-1 text-sm font-medium">
+                  Français
+                  <textarea
+                    className={`${inputClass} min-h-28`}
+                    name={`article_${number}_fr`}
+                    rows={4}
+                  />
+                </label>
+                <label className="space-y-1 text-sm font-medium">
+                  English
+                  <textarea
+                    className={`${inputClass} min-h-28`}
+                    name={`article_${number}_en`}
+                    rows={4}
+                  />
+                </label>
+              </fieldset>
+            ))}
+          </div>
           <div className="md:col-span-2">
             <button className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white" type="submit">
               Create contract
@@ -131,7 +171,7 @@ export default async function HrContractsPage({
             <article className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4" key={contract.id}>
               <div>
                 <p className="font-semibold">{contract.employee_name}</p>
-                <p className="text-sm text-zinc-600">{contract.contract_number} · {contract.position} · {contract.status}</p>
+                <p className="text-sm text-zinc-600">{contract.contract_number} · {contract.contract_type} · {contract.position} · {contract.status}</p>
               </div>
               <a className="text-sm font-medium underline" download href={`/api/admin/hr/contracts/${contract.id}/pdf`}>
                 Download PDF

@@ -1248,7 +1248,14 @@ export type Database = {
         Row: {
           id: string;
           contract_number: string;
-          contract_type: "internship";
+          contract_type:
+            | "Internship / stage"
+            | "Permanent / CDI"
+            | "Fixed-term / CDD"
+            | "Probation / trial"
+            | "Consultancy / service"
+            | "Part-time"
+            | "Temporary / casual";
           employee_name: string;
           position: string;
           manager_id: string | null;
@@ -1265,7 +1272,14 @@ export type Database = {
         Insert: {
           id?: string;
           contract_number: string;
-          contract_type?: "internship";
+          contract_type:
+            | "Internship / stage"
+            | "Permanent / CDI"
+            | "Fixed-term / CDD"
+            | "Probation / trial"
+            | "Consultancy / service"
+            | "Part-time"
+            | "Temporary / casual";
           employee_name: string;
           position: string;
           manager_id?: string | null;
@@ -1281,7 +1295,14 @@ export type Database = {
         };
         Update: {
           contract_number?: string;
-          contract_type?: "internship";
+          contract_type?: 
+            | "Internship / stage"
+            | "Permanent / CDI"
+            | "Fixed-term / CDD"
+            | "Probation / trial"
+            | "Consultancy / service"
+            | "Part-time"
+            | "Temporary / casual";
           employee_name?: string;
           position?: string;
           manager_id?: string | null;
