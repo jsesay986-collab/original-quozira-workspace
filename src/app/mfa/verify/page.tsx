@@ -8,7 +8,6 @@ import {
 } from "@/lib/auth/guards";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { QuoziraLogo } from "@/components/quozira-logo";
-import { QuoziraWordmark } from "@/components/quozira-wordmark";
 
 export const instant = false;
 
@@ -54,7 +53,6 @@ async function MfaVerifyContent() {
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <QuoziraLogo size={40} />
-            <QuoziraWordmark className="h-8 w-[112px] object-contain object-left" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Verify it&apos;s you

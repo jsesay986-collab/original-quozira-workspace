@@ -3,11 +3,13 @@ import Image from "next/image";
 type QuoziraLogoProps = {
   className?: string;
   size?: number;
+  inverse?: boolean;
 };
 
 export function QuoziraLogo({
   className = "",
   size = 40,
+  inverse = false,
 }: QuoziraLogoProps) {
   return (
     <span
@@ -19,7 +21,7 @@ export function QuoziraLogo({
         alt=""
         className="h-full w-full object-contain"
         height={size}
-        src="/quozira-transparent.png"
+        src={inverse ? "/quozira-blue.png" : "/quozira-transparent.png"}
         width={size}
       />
     </span>

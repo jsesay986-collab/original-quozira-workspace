@@ -12,7 +12,6 @@ import {
   type ReactNode,
 } from "react";
 import { QuoziraLogo } from "@/components/quozira-logo";
-import { QuoziraWordmark } from "@/components/quozira-wordmark";
 import {
   createMobilePinVerifier,
   MOBILE_PIN_ENABLED_EVENT,
@@ -431,7 +430,6 @@ export function MobilePinGate({
           <section className="mobile-pin-card">
             <div className="mb-6 flex items-center gap-3">
               <QuoziraLogo size={40} />
-              <QuoziraWordmark className="h-8 w-[112px] object-contain object-left" />
             </div>
 
             <h1 className="text-2xl font-semibold tracking-tight text-slate-950" id="mobile-pin-title">

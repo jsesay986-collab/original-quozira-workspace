@@ -50,7 +50,6 @@ import {
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { PwaInstallButton } from "@/components/pwa-install-button";
 import { QuoziraLogo } from "@/components/quozira-logo";
-import { QuoziraWordmark } from "@/components/quozira-wordmark";
 import { MobilePinGate } from "@/components/mobile-pin-gate";
 import { NATIVE_BACK_EVENT } from "@/components/native-app-mode";
 
@@ -440,10 +439,7 @@ export function AppShell({
           className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           href={brandHref}
         >
-          <QuoziraLogo size={40} />
-          {(!desktopCollapsed || mobile) && (
-            <QuoziraWordmark className="h-8 w-[112px] object-contain object-left" />
-          )}
+          <QuoziraLogo inverse size={40} />
         </Link>
         {mobile ? (
           <button
@@ -674,7 +670,6 @@ export function AppShell({
 
             <div className="workspace-header-brand flex min-w-0 items-center gap-2 lg:hidden">
               <QuoziraLogo className="workspace-header-logo rounded-lg" size={36} />
-              <QuoziraWordmark className="workspace-header-wordmark hidden h-7 w-[96px] object-contain object-left sm:block" />
               <div className="workspace-header-title hidden min-w-0 flex-col">
                 <span className="truncate text-sm font-bold leading-tight">
                   Quozira Workspace

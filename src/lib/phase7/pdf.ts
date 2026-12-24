@@ -199,7 +199,7 @@ export async function renderFinancialDocumentPdf(
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   let logo;
   try {
-    const logoBytes = await readFile(path.join(process.cwd(), "public", "quozira-transparent.png"));
+    const logoBytes = await readFile(path.join(process.cwd(), "public", "quozira-document.png"));
     logo = await pdf.embedPng(logoBytes);
   } catch {
     logo = undefined;
