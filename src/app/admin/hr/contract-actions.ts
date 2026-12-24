@@ -25,6 +25,7 @@ export async function createStageContract(formData: FormData) {
 
   const fields = {
     sex: text("sex"),
+    first_name: text("first_name"),
     birth_date: text("birth_date"),
     birth_place: text("birth_place"),
     marital_status: text("marital_status"),

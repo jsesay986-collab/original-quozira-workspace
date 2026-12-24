@@ -33,7 +33,32 @@ export default async function HrContractsPage({
       .eq("status", "active")
       .order("full_name"),
   ]);
-  if (error) throw error;
+  if (error) {
+    const missingContractTable =
+      error.code === "PGRST205" ||
+      /hr_stage_contracts|relation .* does not exist/i.test(error.message);
+    if (!missingContractTable) throw error;
+    return (
+      <div className="space-y-6">
+        <header>
+          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">
+            Human resources
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold">Employee contracts</h1>
+        </header>
+        <section className="rounded-xl border border-amber-300 bg-amber-50 p-5">
+          <h2 className="text-lg font-semibold text-amber-950">
+            Contracts database setup is required
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-amber-950">
+            The live workspace database does not have the HR stage-contract table yet.
+            Apply <code>supabase/migrations/20261224000000_hr_stage_contracts.sql</code>
+            to the Supabase project, then reload this page.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -56,7 +81,8 @@ export default async function HrContractsPage({
         <form action={createStageContract} className="mt-4 grid gap-4 md:grid-cols-2">
           {[
             ["contract_number", "Contract number", "text", true],
-            ["employee_name", "Intern name", "text", true],
+            ["employee_name", "Nom", "text", true],
+            ["first_name", "Prénom", "text", false],
             ["position", "Position / role", "text", true],
             ["start_date", "Start date", "date", true],
             ["end_date", "End date", "date", true],
@@ -80,9 +106,9 @@ export default async function HrContractsPage({
             </label>
           ))}
           <label className="space-y-1 text-sm font-medium md:col-span-2">
-            Assigned manager
-            <select className={inputClass} name="manager_id" required>
-              <option value="">Select a manager</option>
+            Assigned manager <span className="font-normal text-zinc-500">(optional)</span>
+            <select className={inputClass} name="manager_id">
+              <option value="">No manager assigned</option>
               {(managers ?? []).map((manager) => (
                 <option key={manager.id} value={manager.id}>{manager.full_name || manager.email}</option>
               ))}

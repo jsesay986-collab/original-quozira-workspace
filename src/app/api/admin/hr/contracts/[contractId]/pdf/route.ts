@@ -50,6 +50,7 @@ export async function GET(
 
   const lines: [string, string][] = [
     ["Nom", contract.employee_name],
+    ["Prénom", fields.first_name || ""],
     ["Sexe", fields.sex || ""],
     ["Date et lieu de naissance", [fields.birth_date, fields.birth_place].filter(Boolean).join(" - ")],
     ["Situation matrimoniale", fields.marital_status || ""],
@@ -102,14 +103,32 @@ export async function GET(
     y -= 38;
   }
 
-  if (y < 100) {
-    page = pdf.addPage([595.28, 841.89]);
-    y = page.getHeight() - margin;
+  page = pdf.addPage([595.28, 841.89]);
+  page.drawText("SIGNATURES", { x: margin, y: page.getHeight() - 70, size: 18, font: bold });
+  page.drawText(
+    "Fait en deux exemplaires à Dakar, le ",
+    { x: margin, y: page.getHeight() - 105, size: 10, font: regular }
+  );
+
+  const signatureTop = page.getHeight() - 175;
+  const columnWidth = 150;
+  const columns = [
+    { title: "Le stagiaire", x: margin },
+    { title: "L'inspecteur du travail", x: margin + columnWidth + 24 },
+    { title: "L'employeur", x: right - columnWidth },
+  ];
+  for (const column of columns) {
+    page.drawText(column.title, { x: column.x, y: signatureTop, size: 9, font: bold });
+    page.drawRectangle({
+      x: column.x,
+      y: signatureTop - 130,
+      width: columnWidth,
+      height: 105,
+      borderColor: rgb(0.7, 0.73, 0.77),
+      borderWidth: 0.7,
+    });
+    page.drawText("Signature", { x: column.x, y: signatureTop - 145, size: 8, font: regular, color: rgb(0.34, 0.39, 0.46) });
   }
-  page.drawText("Signatures", { x: margin, y, size: 12, font: bold });
-  y -= 35;
-  page.drawText("Le stagiaire", { x: margin, y, size: 9, font: bold });
-  page.drawText("L'employeur", { x: right - 100, y, size: 9, font: bold });
 
   const bytes = await pdf.save();
   const safeNumber = contract.contract_number.replace(/[^a-zA-Z0-9_-]+/g, "-");
