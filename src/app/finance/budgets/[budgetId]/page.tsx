@@ -81,6 +81,13 @@ export default async function BudgetDetailsPage({
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">
             {budgetStatusLabels[budget.status]}
           </span>
+          <a
+            className="min-h-10 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            href={`/api/finance/budgets/${budget.id}/pdf`}
+            download
+          >
+            Download budget PDF
+          </a>
         </div>
 
         <dl className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -283,24 +283,33 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {canWrite && budget.status === "draft" && (
-                          <form action={updateBudgetStatus} className="flex gap-1">
-                            <input type="hidden" name="id" value={budget.id} />
-                            <input type="hidden" name="status" value="approved" />
-                            <button type="submit" className={smallButtonClass}>
-                              Approve
-                            </button>
-                          </form>
-                        )}
-                        {canWrite && budget.status === "approved" && (
-                          <form action={updateBudgetStatus}>
-                            <input type="hidden" name="id" value={budget.id} />
-                            <input type="hidden" name="status" value="closed" />
-                            <button type="submit" className={smallButtonClass}>
-                              Close
-                            </button>
-                          </form>
-                        )}
+                        <div className="flex flex-wrap justify-end gap-1">
+                          <a
+                            className={smallButtonClass}
+                            href={`/api/finance/budgets/${budget.id}/pdf`}
+                            download
+                          >
+                            Download PDF
+                          </a>
+                          {canWrite && budget.status === "draft" && (
+                            <form action={updateBudgetStatus} className="flex gap-1">
+                              <input type="hidden" name="id" value={budget.id} />
+                              <input type="hidden" name="status" value="approved" />
+                              <button type="submit" className={smallButtonClass}>
+                                Approve
+                              </button>
+                            </form>
+                          )}
+                          {canWrite && budget.status === "approved" && (
+                            <form action={updateBudgetStatus}>
+                              <input type="hidden" name="id" value={budget.id} />
+                              <input type="hidden" name="status" value="closed" />
+                              <button type="submit" className={smallButtonClass}>
+                                Close
+                              </button>
+                            </form>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
