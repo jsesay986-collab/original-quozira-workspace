@@ -97,8 +97,8 @@ async function saveSplashImage(filePath, logo, wordmark) {
 
 export async function generateAndroidBranding(projectRoot) {
   const resources = path.join(projectRoot, "android", "app", "src", "main", "res");
-  const logo = path.join(projectRoot, "public", "quozira-emblem.png");
-  const wordmark = path.join(projectRoot, "public", "quozira-logo-full.png");
+  const logo = path.join(projectRoot, "public", "quozira-transparent.png");
+  const wordmark = logo;
   const densities = [
     { name: "mdpi", scale: 1 },
     { name: "hdpi", scale: 1.5 },
