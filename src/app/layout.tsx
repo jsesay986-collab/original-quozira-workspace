@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: "Quozira Workspace",
   description: "Secure workspace for Quozira staff and clients.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/quozira-emblem.png",
+    apple: "/quozira-pwa-192.png",
+  },
 };
 
 export const viewport: Viewport = {

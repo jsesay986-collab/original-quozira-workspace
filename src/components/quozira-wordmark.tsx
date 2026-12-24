@@ -10,8 +10,8 @@ export function QuoziraWordmark({
       alt="Quozira"
       className={className}
       height={768}
-      src="/quozira-logo.webp"
-      width={2048}
+      src="/quozira-emblem.png"
+      width={768}
     />
   );
 }
