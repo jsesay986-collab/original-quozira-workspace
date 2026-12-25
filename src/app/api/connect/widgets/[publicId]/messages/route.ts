@@ -95,7 +95,7 @@ export async function GET(
 
   const { data: conversation, error: conversationError } = await access.client
     .from("connect_conversations")
-    .select("id, ai_state, assigned_to, handover_requested_at")
+    .select("id")
     .eq("workspace_id", access.widget.workspace_id)
     .eq("widget_id", access.widget.id)
     .eq("visitor_id", session.visitor_id)
@@ -174,11 +174,7 @@ export async function GET(
     {
       messages: messages.reverse(),
       agentTyping: typingIndicators.length > 0,
-      aiState:
-        conversation.ai_state === "HUMAN_ACTIVE" && conversation.assigned_to
-          ? "HUMAN_ACTIVE"
-          : conversation.ai_state ?? "AI_ACTIVE",
-      handoverRequestedAt: conversation.handover_requested_at,
+      aiState: "AI_ACTIVE",
     },
     200,
     access.origin
@@ -317,16 +313,15 @@ export async function POST(
 
   const { data: conversationControl, error: controlError } = await access.client
     .from("connect_conversations")
-    .select("id, ai_mode, ai_state, assigned_to")
+    .select("id, ai_mode")
     .eq("id", conversationId)
     .single();
   if (controlError) throw controlError;
-  const conversationAiState =
-    conversationControl.ai_state === "HUMAN_ACTIVE" && conversationControl.assigned_to
-      ? "HUMAN_ACTIVE"
-      : conversationControl.ai_state ?? "AI_ACTIVE";
+  const conversationAiState = "AI_ACTIVE";
 
-  if (detectHumanRequest(parsed.data.content)) {
+  if (
+    detectHumanRequest(parsed.data.content)
+  ) {
     let handoverUpdate = await access.client
       .from("connect_conversations")
       .update({

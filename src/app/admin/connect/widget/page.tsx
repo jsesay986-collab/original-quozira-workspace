@@ -66,7 +66,7 @@ export default async function ConnectWebsiteWidgetPage() {
   }
 
   const snippet = widget
-    ? `<script src="${getPublicAppUrl()}/connect/widget.js?v=20261225-branded" data-widget-id="${widget.public_id}" defer></script>`
+    ? `<script src="${getPublicAppUrl()}/connect/widget.js" data-widget-id="${widget.public_id}" defer></script>`
     : null;
 
   return (
