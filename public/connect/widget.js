@@ -84,6 +84,14 @@
     var sessionToken = null;
     var sessionPromise = null;
     var polling = null;
+    var shouldStickToBottom = true;
+    var lastRenderedFingerprint = "";
+
+    messages.addEventListener("scroll", function () {
+      var distanceFromBottom =
+        messages.scrollHeight - messages.clientHeight - messages.scrollTop;
+      shouldStickToBottom = distanceFromBottom < 64;
+    });
 
     function readToken() {
       try {
@@ -144,6 +152,13 @@
     }
 
     function renderMessages(items, agentTyping) {
+      var fingerprint =
+        items.map(function (item) { return item.id + ":" + item.sender_type + ":" + item.content.length; }).join("|") +
+        ":" + (agentTyping ? "typing" : "");
+      if (fingerprint === lastRenderedFingerprint) return;
+      var previousScrollTop = messages.scrollTop;
+      var previousDistanceFromBottom =
+        messages.scrollHeight - messages.clientHeight - previousScrollTop;
       messages.replaceChildren();
       items.forEach(function (item) {
         if (item.sender_type !== "visitor" && item.sender_type !== "agent" && item.sender_type !== "assistant") {
@@ -170,7 +185,12 @@
           '<span class="typing-dot"></span>';
         messages.appendChild(typing);
       }
-      messages.scrollTop = messages.scrollHeight;
+      if (shouldStickToBottom || previousDistanceFromBottom < 64) {
+        messages.scrollTop = messages.scrollHeight;
+      } else {
+        messages.scrollTop = previousScrollTop;
+      }
+      lastRenderedFingerprint = fingerprint;
     }
 
     async function refreshMessages() {
@@ -215,7 +235,7 @@
               status.textContent = "Unable to refresh messages. Check your connection.";
             });
           }
-        }, 2000);
+        }, 3000);
       }
     }
 
