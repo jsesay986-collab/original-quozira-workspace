@@ -43,10 +43,13 @@
       '.notice{margin:0;padding:8px 12px;font-size:12px;color:#526477;background:#fff}' +
       '.actions{display:flex;padding:0 10px 8px;background:#fff}' +
       '.human{min-height:36px;border:1px solid #075e68;border-radius:8px;background:#fff;color:#075e68;font:600 13px Arial,sans-serif;cursor:pointer}' +
+      '.handoff{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-top:1px solid #e4eaee;background:#fff}' +
+      '.handoff[hidden]{display:none}' +
+      '.handoff input{min-width:0;border:1px solid #cad6dd;border-radius:8px;padding:9px;font:13px Arial,sans-serif}' +
+      '.handoff button{grid-column:1/-1;min-height:36px;border:0;border-radius:8px;background:#075e68;color:#fff;font:600 13px Arial,sans-serif;cursor:pointer}' +
       '.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-top:1px solid #e4eaee;background:#fff}' +
-      '.form input,.form textarea{min-width:0;border:1px solid #cad6dd;border-radius:8px;padding:9px;font:13px Arial,sans-serif;color:#10243a}' +
-      '.form textarea{grid-column:1/-1;min-height:64px;resize:vertical}' +
-      '.form input:focus,.form textarea:focus{outline:2px solid #147c86;outline-offset:1px}' +
+      '.form textarea{grid-column:1/-1;min-height:64px;resize:vertical;border:1px solid #cad6dd;border-radius:8px;padding:9px;font:13px Arial,sans-serif;color:#10243a}' +
+      '.form textarea:focus{outline:2px solid #147c86;outline-offset:1px}' +
       '.send{grid-column:1/-1;min-height:40px;border:0;border-radius:8px;background:#075e68;color:#fff;font:600 14px Arial,sans-serif;cursor:pointer}' +
       '.send:disabled{opacity:.55;cursor:wait}' +
       '.status{grid-column:1/-1;min-height:16px;margin:0;font-size:12px;color:#526477}' +
@@ -57,10 +60,12 @@
       '<header class="header"><p class="title">Chat with Quozira</p><p class="intro">Send us a message and our team will reply here.</p></header>' +
       '<ol class="messages" aria-live="polite"></ol>' +
       '<div class="actions"><button class="human" type="button">Request a human agent</button></div>' +
-      '<p class="notice">Name and email are optional, but help us follow up.</p>' +
+      '<form class="handoff" hidden>' +
+      '<input name="handoff_name" maxlength="200" autocomplete="name" placeholder="Your name" required aria-label="Your name">' +
+      '<input name="handoff_email" type="email" maxlength="320" autocomplete="email" placeholder="Email" required aria-label="Email">' +
+      '<button type="submit">Request human support</button>' +
+      '</form>' +
       '<form class="form">' +
-      '<input name="name" maxlength="200" autocomplete="name" placeholder="Your name (optional)" aria-label="Your name (optional)">' +
-      '<input name="email" type="email" maxlength="320" autocomplete="email" placeholder="Email (optional)" aria-label="Email (optional)">' +
       '<textarea name="content" maxlength="4000" required placeholder="Write your message..." aria-label="Write your message"></textarea>' +
       '<p class="status" role="status"></p>' +
       '<button class="send" type="submit">Send message</button>' +
@@ -74,6 +79,7 @@
     var status = shadow.querySelector(".status");
     var sendButton = shadow.querySelector(".send");
     var humanButton = shadow.querySelector(".human");
+    var handoff = shadow.querySelector(".handoff");
     var tokenKey = "quozira-connect:" + widgetId;
     var sessionToken = null;
     var sessionPromise = null;
@@ -222,7 +228,13 @@
     });
 
     humanButton.addEventListener("click", function () {
-      var content = "I want to speak with a human agent.";
+      handoff.hidden = !handoff.hidden;
+      if (!handoff.hidden) handoff.elements.handoff_name.focus();
+    });
+
+    handoff.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var handoffData = new FormData(handoff);
       ensureSession()
         .then(function () {
           return fetch(
@@ -230,7 +242,11 @@
             {
               method: "POST",
               headers: authHeaders(),
-              body: JSON.stringify({ content: content }),
+              body: JSON.stringify({
+                content: "I want to speak with a human agent.",
+                name: String(handoffData.get("handoff_name") || "").trim(),
+                email: String(handoffData.get("handoff_email") || "").trim(),
+              }),
               mode: "cors",
             }
           );
@@ -241,6 +257,7 @@
         })
         .then(function (data) {
           if (data.handoverRequested) {
+            handoff.hidden = true;
             status.textContent = "Human assistance has been requested. Waiting for an agent.";
           } else {
             status.textContent = "The human handover could not be confirmed. Please try again.";
@@ -257,9 +274,27 @@
       var formData = new FormData(form);
       var content = String(formData.get("content") || "").trim();
       if (!content) return;
+      var humanRequest = /(speak (with|to) (an? )?(agent|person)|talk to (a )?(real )?person|human agent|customer support|quelqu'un|parler (à|a) un agent|personne réelle)/i.test(content);
+      if (humanRequest) {
+        handoff.hidden = false;
+        handoff.elements.handoff_name.focus();
+        status.textContent = "Please add your name and email to request human support.";
+        return;
+      }
 
       sendButton.disabled = true;
       status.textContent = "Sending...";
+      var visitorElement = document.createElement("li");
+      visitorElement.className = "message visitor";
+      visitorElement.textContent = content;
+      messages.appendChild(visitorElement);
+      messages.scrollTop = messages.scrollHeight;
+      var aiTyping = document.createElement("li");
+      aiTyping.className = "typing";
+      aiTyping.setAttribute("role", "status");
+      aiTyping.innerHTML = '<span class="typing-label">QUOZIRA AI is replying</span><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+      messages.appendChild(aiTyping);
+      messages.scrollTop = messages.scrollHeight;
       ensureSession()
         .then(function () {
           return fetch(
@@ -269,8 +304,6 @@
               headers: authHeaders(),
               body: JSON.stringify({
                 content: content,
-                name: String(formData.get("name") || "").trim(),
-                email: String(formData.get("email") || "").trim(),
               }),
               mode: "cors",
             }
@@ -278,11 +311,24 @@
         })
         .then(function (response) {
           if (!response.ok) throw new Error("send");
+          return response.json();
+        })
+        .then(function (data) {
+          aiTyping.remove();
           form.elements.content.value = "";
-          status.textContent = "Message sent.";
-          return refreshMessages();
+          if (data.assistantText) {
+            var aiElement = document.createElement("li");
+            aiElement.className = "message agent";
+            aiElement.textContent = "QUOZIRA AI: " + data.assistantText;
+            messages.appendChild(aiElement);
+            messages.scrollTop = messages.scrollHeight;
+            status.textContent = "";
+          } else {
+            status.textContent = "The AI response could not be displayed.";
+          }
         })
         .catch(function () {
+          aiTyping.remove();
           status.textContent = "Your message could not be sent. Please try again.";
         })
         .finally(function () {

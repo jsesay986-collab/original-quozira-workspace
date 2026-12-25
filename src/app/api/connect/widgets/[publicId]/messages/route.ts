@@ -95,7 +95,7 @@ export async function GET(
 
   const { data: conversation, error: conversationError } = await access.client
     .from("connect_conversations")
-    .select("id, ai_state")
+    .select("id")
     .eq("workspace_id", access.widget.workspace_id)
     .eq("widget_id", access.widget.id)
     .eq("visitor_id", session.visitor_id)
@@ -113,7 +113,6 @@ export async function GET(
         channel: "website",
         status: "open",
         ai_mode: "ai_first",
-        ai_state: "AI_ACTIVE",
         subject: "Website chat",
       })
       .select("id")
@@ -175,7 +174,7 @@ export async function GET(
     {
       messages: messages.reverse(),
       agentTyping: typingIndicators.length > 0,
-      aiState: conversation.ai_state,
+      aiState: "AI_ACTIVE",
     },
     200,
     access.origin
@@ -246,7 +245,7 @@ export async function POST(
   const { data: activeConversation, error: conversationLookupError } =
     await access.client
       .from("connect_conversations")
-      .select("id, customer_name, customer_email, ai_mode, ai_state")
+      .select("id, customer_name, customer_email, ai_mode")
       .eq("workspace_id", access.widget.workspace_id)
       .eq("widget_id", access.widget.id)
       .eq("visitor_id", session.visitor_id)
@@ -268,7 +267,6 @@ export async function POST(
           channel: "website",
           status: "waiting",
           ai_mode: "ai_first",
-          ai_state: "AI_ACTIVE",
           subject: "Website chat",
           customer_name: name ?? visitor.full_name,
           customer_email: email ?? visitor.email,
@@ -315,17 +313,16 @@ export async function POST(
 
   const { data: conversationControl, error: controlError } = await access.client
     .from("connect_conversations")
-    .select("id, ai_mode, ai_state")
+    .select("id, ai_mode")
     .eq("id", conversationId)
     .single();
   if (controlError) throw controlError;
+  const conversationAiState = "AI_ACTIVE";
 
   if (
-    detectHumanRequest(parsed.data.content) ||
-    conversationControl.ai_state === "HANDOVER_REQUESTED" ||
-    conversationControl.ai_state === "WAITING_FOR_AGENT"
+    detectHumanRequest(parsed.data.content)
   ) {
-    const handoverUpdate = await access.client
+    let handoverUpdate = await access.client
       .from("connect_conversations")
       .update({
         status: "waiting",
@@ -337,6 +334,14 @@ export async function POST(
       .eq("id", conversationId)
       .select("id")
       .maybeSingle();
+    if (handoverUpdate.error) {
+      handoverUpdate = await access.client
+        .from("connect_conversations")
+        .update({ status: "waiting", ai_mode: "human_only" })
+        .eq("id", conversationId)
+        .select("id")
+        .maybeSingle();
+    }
     if (handoverUpdate.error) throw handoverUpdate.error;
     if (!handoverUpdate.data) {
       return widgetJsonResponse(
@@ -364,7 +369,8 @@ export async function POST(
     );
   }
 
-  if (conversationControl.ai_mode === "ai_first" && conversationControl.ai_state === "AI_ACTIVE") {
+  let assistantText: string | null = null;
+  if (conversationControl.ai_mode === "ai_first" && conversationAiState === "AI_ACTIVE") {
     const { data: history } = await access.client
       .from("connect_messages")
       .select("sender_type, content")
@@ -385,6 +391,7 @@ export async function POST(
         })),
     });
     if (ai.ok) {
+      assistantText = ai.text;
       await access.client.from("connect_messages").insert({
         workspace_id: access.widget.workspace_id,
         conversation_id: conversationId,
@@ -404,11 +411,12 @@ export async function POST(
         content: unavailable,
         metadata: { source: "ai_unavailable", error: ai.error },
       });
+      assistantText = unavailable;
     }
   }
 
   return widgetJsonResponse(
-    { conversationId, message, aiState: conversationControl.ai_state },
+    { conversationId, message, aiState: conversationAiState, assistantText },
     201,
     access.origin
   );
