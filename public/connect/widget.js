@@ -25,24 +25,33 @@
       '<style>' +
       ':host{all:initial;font-family:Arial,sans-serif;color:#10243a}' +
       '*{box-sizing:border-box}' +
-      '.launcher{position:fixed;right:24px;bottom:24px;z-index:2147483000;border:0;border-radius:999px;background:#075e68;color:#fff;padding:14px 20px;font:600 15px Arial,sans-serif;box-shadow:0 8px 24px #10243a38;cursor:pointer}' +
-      '.panel{position:fixed;right:24px;bottom:84px;z-index:2147483000;display:flex;flex-direction:column;width:min(360px,calc(100vw - 32px));height:min(520px,calc(100vh - 112px));overflow:hidden;border:1px solid #d5e0e6;border-radius:16px;background:#fff;box-shadow:0 12px 40px #10243a38}' +
+      '.launcher-wrap{position:fixed;right:24px;bottom:24px;z-index:2147483000;display:flex;align-items:flex-end;gap:10px}' +
+      '.launcher-wrap[hidden],.notice-pill[hidden]{display:none}' +
+      '.notice-pill{max-width:210px;margin-bottom:8px;border:1px solid #dfe9ed;border-radius:14px 14px 4px 14px;background:#fff;padding:10px 12px;color:#17324d;font-size:13px;line-height:1.3;box-shadow:0 8px 28px #10243a26;cursor:pointer}' +
+      '.notice-pill strong{display:block;color:#075e68;font-size:14px}' +
+      '.launcher{width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(145deg,#08737d,#075e68);color:#fff;font:700 20px Arial,sans-serif;box-shadow:0 10px 30px #075e6852;cursor:pointer;position:relative}' +
+      '.launcher:after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border:3px solid #fff;border-radius:50%;background:#ef6a56}' +
+      '.launcher[aria-expanded="true"]:after{display:none}' +
+      '.panel{position:fixed;right:24px;bottom:96px;z-index:2147483000;display:flex;flex-direction:column;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100vh - 124px));overflow:hidden;border:1px solid #d5e0e6;border-radius:20px;background:#fff;box-shadow:0 18px 54px #10243a40}' +
       '.panel[hidden]{display:none}' +
-      '.header{padding:16px 18px;background:#075e68;color:#fff}' +
-      '.title{margin:0;font-size:16px;font-weight:700}' +
-      '.intro{margin:5px 0 0;font-size:13px;line-height:1.4;color:#e3f3f2}' +
-      '.messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;padding:14px;background:#f5f8fa;list-style:none;margin:0}' +
-      '.message{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.45}' +
-      '.visitor{align-self:flex-end;background:#075e68;color:#fff;border-bottom-right-radius:4px}' +
-      '.agent{align-self:flex-start;background:#fff;border:1px solid #dce5e9;border-bottom-left-radius:4px}' +
+      '.header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 16px;background:linear-gradient(135deg,#075e68,#0b7580);color:#fff}' +
+      '.brand-row{display:flex;align-items:center;gap:10px}' +
+      '.brand-mark{display:grid;width:38px;height:38px;place-items:center;border-radius:12px;background:#fff;color:#075e68;font-weight:800}' +
+      '.title{margin:0;font-size:17px;font-weight:700}' +
+      '.intro{margin:4px 0 0;font-size:12px;line-height:1.35;color:#dff3f3}' +
+      '.close{border:0;background:transparent;color:#fff;font-size:24px;line-height:1;cursor:pointer}' +
+      '.messages{display:flex;flex:1;flex-direction:column;gap:12px;overflow:auto;padding:16px;background:#f4f7f8;list-style:none;margin:0}' +
+      '.message{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 2px 8px #10243a12}' +
+      '.visitor{align-self:flex-end;background:#075e68;color:#fff;border-bottom-right-radius:5px}' +
+      '.agent{align-self:flex-start;background:#fff;border:1px solid #dde7ea;border-bottom-left-radius:5px}' +
       '.typing{align-self:flex-start;display:flex;align-items:center;gap:4px;border:1px solid #dce5e9;border-radius:12px;border-bottom-left-radius:4px;background:#fff;padding:11px 13px}' +
       '.typing-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}' +
       '.typing-dot{width:6px;height:6px;border-radius:50%;background:#687b88;animation:quozira-typing 1.1s infinite ease-in-out}' +
       '.typing-dot:nth-child(3){animation-delay:.15s}.typing-dot:nth-child(4){animation-delay:.3s}' +
       '@keyframes quozira-typing{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}' +
       '.notice{margin:0;padding:8px 12px;font-size:12px;color:#526477;background:#fff}' +
-      '.actions{display:flex;padding:0 10px 8px;background:#fff}' +
-      '.human{min-height:36px;border:1px solid #075e68;border-radius:8px;background:#fff;color:#075e68;font:600 13px Arial,sans-serif;cursor:pointer}' +
+      '.actions{display:flex;padding:8px 10px;background:#fff}' +
+      '.human{width:100%;min-height:38px;border:1px solid #075e68;border-radius:10px;background:#fff;color:#075e68;font:600 13px Arial,sans-serif;cursor:pointer}' +
       '.handoff{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-top:1px solid #e4eaee;background:#fff}' +
       '.handoff[hidden]{display:none}' +
       '.handoff input{min-width:0;border:1px solid #cad6dd;border-radius:8px;padding:9px;font:13px Arial,sans-serif}' +
@@ -53,11 +62,14 @@
       '.send{grid-column:1/-1;min-height:40px;border:0;border-radius:8px;background:#075e68;color:#fff;font:600 14px Arial,sans-serif;cursor:pointer}' +
       '.send:disabled{opacity:.55;cursor:wait}' +
       '.status{grid-column:1/-1;min-height:16px;margin:0;font-size:12px;color:#526477}' +
-      '@media(max-width:480px){.launcher{right:16px;bottom:16px}.panel{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(520px,calc(100vh - 88px))}}' +
+      '@media(max-width:480px){.launcher-wrap{right:16px;bottom:16px}.notice-pill{display:none}.panel{right:8px;bottom:84px;width:calc(100vw - 16px);height:min(560px,calc(100vh - 100px))}}' +
       "</style>" +
-      '<button class="launcher" type="button" aria-expanded="false">Chat with us</button>' +
+      '<div class="launcher-wrap">' +
+      '<button class="notice-pill" type="button"><strong>Need help?</strong>Chat with QUOZIRA AI</button>' +
+      '<button class="launcher" type="button" aria-expanded="false" aria-label="Open chat">Q</button>' +
+      '</div>' +
       '<section class="panel" aria-label="Website chat" hidden>' +
-      '<header class="header"><p class="title">Chat with Quozira</p><p class="intro">Send us a message and our team will reply here.</p></header>' +
+      '<header class="header"><div class="brand-row"><div class="brand-mark">Q</div><div><p class="title">QUOZIRA Support</p><p class="intro">AI support, with human assistance when needed</p></div></div><button class="close" type="button" aria-label="Close chat">×</button></header>' +
       '<ol class="messages" aria-live="polite"></ol>' +
       '<div class="actions"><button class="human" type="button">Request a human agent</button></div>' +
       '<form class="handoff" hidden>' +
@@ -73,6 +85,8 @@
     document.body.appendChild(host);
 
     var launcher = shadow.querySelector(".launcher");
+    var noticePill = shadow.querySelector(".notice-pill");
+    var closeButton = shadow.querySelector(".close");
     var panel = shadow.querySelector(".panel");
     var form = shadow.querySelector(".form");
     var messages = shadow.querySelector(".messages");
@@ -232,6 +246,7 @@
     function showChat() {
       panel.hidden = false;
       launcher.setAttribute("aria-expanded", "true");
+      noticePill.hidden = true;
       status.textContent = "Connecting...";
       refreshMessages()
         .catch(function () {
@@ -253,7 +268,16 @@
       else {
         panel.hidden = true;
         launcher.setAttribute("aria-expanded", "false");
+        noticePill.hidden = false;
       }
+    });
+    noticePill.addEventListener("click", function () {
+      if (panel.hidden) showChat();
+    });
+    closeButton.addEventListener("click", function () {
+      panel.hidden = true;
+      launcher.setAttribute("aria-expanded", "false");
+      noticePill.hidden = false;
     });
 
     humanButton.addEventListener("click", function () {
