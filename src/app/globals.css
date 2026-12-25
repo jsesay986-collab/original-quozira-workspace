@@ -2,15 +2,15 @@
 
 :root {
   --background: #f4f6f8;
-  --foreground: #102d50;
-  --brand-navy: #12263a;
-  --brand-navy-deep: #0d1d2d;
-  --brand-blue: #2673a8;
-  --brand-blue-hover: #1e608f;
+  --foreground: #172b3a;
+  --brand-navy: #102d50;
+  --brand-navy-deep: #0b2039;
+  --brand-blue: #2f73a6;
+  --brand-blue-hover: #245f8b;
   --brand-cyan: #16b8b0;
-  --brand-surface: #f3f6fa;
+  --brand-surface: #f4f6f8;
   --brand-card: #ffffff;
-  --brand-border: #dde3e9;
+  --brand-border: #dce3e8;
   --brand-muted: #64748b;
   --brand-success: #15803d;
   --brand-warning: #a16207;
@@ -20,6 +20,10 @@
   --brand-radius-lg: 0.625rem;
   --brand-shadow-card: 0 1px 2px rgba(16, 45, 80, 0.06);
   --brand-shadow-menu: 0 18px 45px rgba(15, 23, 42, 0.16);
+  --enterprise-content: #ffffff;
+  --enterprise-subtle: #eef2f5;
+  --enterprise-grid: #edf1f4;
+  --enterprise-heading: #172b3a;
 }
 
 html[data-theme="dark"] {
@@ -92,6 +96,64 @@ html {
 #workspace-main h2,
 #workspace-main h3 {
   letter-spacing: -0.02em;
+}
+
+#workspace-main {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+#workspace-main h1 {
+  color: var(--enterprise-heading);
+  font-weight: 650;
+}
+
+#workspace-main [class*="overflow-x-auto"] {
+  border-radius: var(--brand-radius-md);
+}
+
+#workspace-main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#workspace-main table th {
+  height: 2.75rem;
+  border-bottom: 1px solid var(--brand-border);
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+#workspace-main table td {
+  border-bottom: 1px solid var(--enterprise-grid);
+  vertical-align: middle;
+}
+
+#workspace-main table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#workspace-main table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+#workspace-main table tbody tr:hover {
+  background: #f8fafb;
+}
+
+#workspace-main :is(
+  button:not([class*="native-app"]),
+  a[class*="rounded"]
+) {
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 #workspace-main :is(section, article)[class*="rounded"][class*="border"][class*="bg-white"] {

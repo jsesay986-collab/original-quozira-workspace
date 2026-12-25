@@ -53,7 +53,7 @@ async function AdminDashboardContent() {
 
       <section
         aria-label="Workspace account and activity statistics"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        className="grid gap-px overflow-hidden rounded-lg border border-[var(--brand-border)] bg-[var(--brand-border)] sm:grid-cols-2 xl:grid-cols-3"
       >
         <MetricCard
           label="Active Workspace users"
@@ -71,7 +71,7 @@ async function AdminDashboardContent() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Business modules</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-[var(--brand-border)] bg-[var(--brand-border)] sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Client companies"
             value={summary.clientCompanies.toLocaleString()}
@@ -139,9 +139,9 @@ async function AdminDashboardContent() {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="p-5">
-      <h2 className="text-sm font-medium text-slate-600">{label}</h2>
-      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
-    </Card>
+    <article className="min-h-32 bg-[var(--brand-card)] px-5 py-4">
+      <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--brand-muted)]">{label}</h2>
+      <p className="mt-5 text-3xl font-semibold tracking-tight text-[var(--foreground)]">{value}</p>
+    </article>
   );
 }

@@ -434,13 +434,15 @@ export function AppShell({
           desktopCollapsed && !mobile ? "justify-center" : "justify-between"
         }`}
       >
-        <Link
-          aria-label="Quozira Workspace home"
-          className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          href={brandHref}
-        >
-          <QuoziraLogo inverse size={40} />
-        </Link>
+        {(!desktopCollapsed || mobile) && (
+          <Link
+            aria-label="Quozira Workspace home"
+            className="min-w-0 truncate text-sm font-semibold tracking-wide text-white"
+            href={brandHref}
+          >
+            QUOZIRA
+          </Link>
+        )}
         {mobile ? (
           <button
             aria-label="Close navigation"
@@ -609,8 +611,56 @@ export function AppShell({
         Skip to main content
       </a>
       <aside
-        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-white/10 bg-[var(--brand-navy)] lg:block ${
-          desktopCollapsed ? "w-[76px]" : "w-[264px]"
+        aria-label="Personal navigation"
+        className="fixed inset-y-0 left-0 z-50 hidden w-[56px] flex-col items-center border-r border-white/10 bg-[var(--brand-navy-deep)] py-3 lg:flex"
+      >
+        <Link
+          aria-label="Quozira Workspace home"
+          className="grid size-10 place-items-center"
+          href={brandHref}
+        >
+          <QuoziraLogo inverse size={32} />
+        </Link>
+        <nav className="mt-5 flex flex-1 flex-col items-center gap-2">
+          {activeNavItems.slice(0, 7).map((item) => {
+            const Icon = icons[item.icon];
+            const selected = isSelected(item);
+            return (
+              <Link
+                aria-current={selected ? "page" : undefined}
+                aria-label={item.label}
+                className={`grid size-10 place-items-center rounded-md transition-colors ${
+                  selected
+                    ? "bg-white text-[var(--brand-navy)]"
+                    : "text-white/70 hover:bg-white/10 hover:text-white"
+                }`}
+                href={item.href}
+                key={item.href}
+                title={item.label}
+              >
+                <Icon aria-hidden="true" size={19} />
+              </Link>
+            );
+          })}
+        </nav>
+        <Link
+          aria-label="View profile"
+          className="grid size-10 place-items-center"
+          href="/profile"
+          title="Profile"
+        >
+          <ProfileAvatar
+            avatarPath={accountAvatarPath ?? null}
+            name={accountName}
+            profileId={accountProfileId}
+            size={34}
+          />
+        </Link>
+      </aside>
+
+      <aside
+        className={`fixed inset-y-0 left-[56px] z-40 hidden border-r border-white/10 bg-[var(--brand-navy)] lg:block ${
+          desktopCollapsed ? "w-[76px]" : "w-[220px]"
         }`}
       >
         {sidebarContent(false)}
@@ -636,9 +686,9 @@ export function AppShell({
         </div>
       )}
 
-      <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[76px]" : "lg:pl-[264px]"}`}>
-        <header className="workspace-app-header sticky top-0 z-30 border-b border-[var(--brand-border)] bg-[var(--brand-card)] backdrop-blur">
-          <div className="flex min-h-[68px] items-center justify-between gap-3 px-4 sm:px-6">
+      <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[132px]" : "lg:pl-[276px]"}`}>
+        <header className="workspace-app-header sticky top-0 z-30 border-b border-[var(--brand-border)] bg-[var(--brand-card)]">
+          <div className="flex min-h-[64px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
             <button
               aria-expanded={!desktopCollapsed}
@@ -967,7 +1017,7 @@ export function AppShell({
           </div>
         </header>
         <main
-          className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-7 lg:py-7"
           id="workspace-main"
           tabIndex={-1}
         >
