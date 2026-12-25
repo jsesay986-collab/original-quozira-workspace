@@ -610,7 +610,7 @@ export function AppShell({
       </a>
       <aside
         className={`fixed inset-y-0 left-0 z-40 hidden border-r border-white/10 bg-[var(--brand-navy)] lg:block ${
-          desktopCollapsed ? "w-[76px]" : "w-[280px]"
+          desktopCollapsed ? "w-[76px]" : "w-[264px]"
         }`}
       >
         {sidebarContent(false)}
@@ -636,7 +636,7 @@ export function AppShell({
         </div>
       )}
 
-      <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[76px]" : "lg:pl-[280px]"}`}>
+      <div className={`min-h-screen ${desktopCollapsed ? "lg:pl-[76px]" : "lg:pl-[264px]"}`}>
         <header className="workspace-app-header sticky top-0 z-30 border-b border-[var(--brand-border)] bg-[var(--brand-card)] backdrop-blur">
           <div className="flex min-h-[68px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">

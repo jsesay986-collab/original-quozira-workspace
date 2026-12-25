@@ -42,7 +42,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-[var(--brand-radius-lg)] border border-[var(--brand-border)] bg-[var(--brand-card)] p-5 shadow-[var(--brand-shadow-card)] sm:p-6 ${className}`}
+      className={`rounded-[var(--brand-radius-md)] border border-[var(--brand-border)] bg-[var(--brand-card)] p-5 ${className}`}
     >
       {children}
     </section>

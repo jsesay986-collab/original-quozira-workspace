@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f3f6fa;
+  --background: #f4f6f8;
   --foreground: #102d50;
-  --brand-navy: #102d50;
-  --brand-navy-deep: #0b2039;
-  --brand-blue: #16b8b0;
-  --brand-blue-hover: #119d96;
+  --brand-navy: #12263a;
+  --brand-navy-deep: #0d1d2d;
+  --brand-blue: #2673a8;
+  --brand-blue-hover: #1e608f;
   --brand-cyan: #16b8b0;
   --brand-surface: #f3f6fa;
   --brand-card: #ffffff;
-  --brand-border: #e5eaf0;
+  --brand-border: #dde3e9;
   --brand-muted: #64748b;
   --brand-success: #15803d;
   --brand-warning: #a16207;
   --brand-danger: #b91c1c;
-  --brand-radius-sm: 0.5rem;
-  --brand-radius-md: 0.75rem;
-  --brand-radius-lg: 1rem;
-  --brand-shadow-card: 0 4px 16px rgba(16, 45, 80, 0.055);
+  --brand-radius-sm: 0.375rem;
+  --brand-radius-md: 0.5rem;
+  --brand-radius-lg: 0.625rem;
+  --brand-shadow-card: 0 1px 2px rgba(16, 45, 80, 0.06);
   --brand-shadow-menu: 0 18px 45px rgba(15, 23, 42, 0.16);
 }
 
@@ -94,10 +94,10 @@ html {
   letter-spacing: -0.02em;
 }
 
-#workspace-main :is(section, article, div)[class*="rounded"][class*="border"][class*="bg-white"] {
+#workspace-main :is(section, article)[class*="rounded"][class*="border"][class*="bg-white"] {
   border-color: var(--brand-border);
-  border-radius: var(--brand-radius-lg);
-  box-shadow: var(--brand-shadow-card);
+  border-radius: var(--brand-radius-md);
+  box-shadow: none;
 }
 
 #workspace-main :is(

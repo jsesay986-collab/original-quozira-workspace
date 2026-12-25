@@ -227,7 +227,7 @@ export default async function ConnectInboxPage({
                       message.sender_type === "agent"
                         ? "Agent"
                         : message.sender_type === "assistant"
-                          ? "AI assistant"
+                          ? "Virtual assistant"
                           : message.sender_type === "internal_note"
                             ? "Internal note"
                             : message.sender_type === "system"

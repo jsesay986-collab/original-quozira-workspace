@@ -172,7 +172,7 @@
           "message " + (item.sender_type === "visitor" ? "visitor" : "agent");
         element.textContent = item.content;
         if (item.sender_type === "assistant") {
-          element.textContent = "QUOZIRA AI: " + item.content;
+          element.textContent = "Quozira Support: " + item.content;
         }
         messages.appendChild(element);
       });
@@ -315,7 +315,7 @@
       var aiTyping = document.createElement("li");
       aiTyping.className = "typing";
       aiTyping.setAttribute("role", "status");
-      aiTyping.innerHTML = '<span class="typing-label">QUOZIRA AI is replying</span><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+      aiTyping.innerHTML = '<span class="typing-label">Quozira Support is replying</span><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
       messages.appendChild(aiTyping);
       messages.scrollTop = messages.scrollHeight;
       ensureSession()
@@ -342,7 +342,7 @@
           if (data.assistantText) {
             var aiElement = document.createElement("li");
             aiElement.className = "message agent";
-            aiElement.textContent = "QUOZIRA AI: " + data.assistantText;
+            aiElement.textContent = "Quozira Support: " + data.assistantText;
             messages.appendChild(aiElement);
             messages.scrollTop = messages.scrollHeight;
             status.textContent = "";
