@@ -348,6 +348,13 @@ export type Database = {
           customer_email: string | null;
           customer_phone: string | null;
           assigned_to: string | null;
+          ai_state: "AI_ACTIVE" | "HANDOVER_REQUESTED" | "WAITING_FOR_AGENT" | "HUMAN_ACTIVE" | "RESOLVED";
+          escalation_reason: string | null;
+          escalation_summary: string | null;
+          customer_language: "en" | "fr" | null;
+          handover_requested_at: string | null;
+          handover_confirmed_at: string | null;
+          ai_updated_at: string | null;
           last_message_at: string | null;
           last_message_preview: string | null;
           first_response_at: string | null;
@@ -369,6 +376,13 @@ export type Database = {
           customer_email?: string | null;
           customer_phone?: string | null;
           assigned_to?: string | null;
+          ai_state?: "AI_ACTIVE" | "HANDOVER_REQUESTED" | "WAITING_FOR_AGENT" | "HUMAN_ACTIVE" | "RESOLVED";
+          escalation_reason?: string | null;
+          escalation_summary?: string | null;
+          customer_language?: "en" | "fr" | null;
+          handover_requested_at?: string | null;
+          handover_confirmed_at?: string | null;
+          ai_updated_at?: string | null;
           last_message_at?: string | null;
           last_message_preview?: string | null;
           first_response_at?: string | null;
@@ -379,7 +393,15 @@ export type Database = {
         Update: {
           status?: ConnectConversationStatus;
           priority?: number;
+          ai_mode?: ConnectAiMode;
           assigned_to?: string | null;
+          ai_state?: "AI_ACTIVE" | "HANDOVER_REQUESTED" | "WAITING_FOR_AGENT" | "HUMAN_ACTIVE" | "RESOLVED";
+          escalation_reason?: string | null;
+          escalation_summary?: string | null;
+          customer_language?: "en" | "fr" | null;
+          handover_requested_at?: string | null;
+          handover_confirmed_at?: string | null;
+          ai_updated_at?: string | null;
           customer_name?: string | null;
           customer_email?: string | null;
         };

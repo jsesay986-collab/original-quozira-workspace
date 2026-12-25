@@ -9,6 +9,10 @@ import {
   resolvePublicWidgetAccess,
   widgetJsonResponse,
 } from "@/lib/connect/public-widget";
+import {
+  detectHumanRequest,
+  generateGeminiReply,
+} from "@/lib/connect/gemini";
 
 const messageBodySchema = z.object({
   content: z.string().trim().min(1).max(4000),
@@ -91,7 +95,7 @@ export async function GET(
 
   const { data: conversation, error: conversationError } = await access.client
     .from("connect_conversations")
-    .select("id")
+    .select("id, ai_state")
     .eq("workspace_id", access.widget.workspace_id)
     .eq("widget_id", access.widget.id)
     .eq("visitor_id", session.visitor_id)
@@ -100,7 +104,46 @@ export async function GET(
     .maybeSingle();
   if (conversationError) throw conversationError;
   if (!conversation) {
-    return widgetJsonResponse({ messages: [] }, 200, access.origin);
+    const { data: created, error: createError } = await access.client
+      .from("connect_conversations")
+      .insert({
+        workspace_id: access.widget.workspace_id,
+        widget_id: access.widget.id,
+        visitor_id: session.visitor_id,
+        channel: "website",
+        status: "open",
+        ai_mode: "ai_first",
+        ai_state: "AI_ACTIVE",
+        subject: "Website chat",
+      })
+      .select("id")
+      .single();
+    if (createError) throw createError;
+    const welcome =
+      "Hello! Welcome to QUOZIRA customer support. I can help answer questions in English or French, or connect you with a human agent. How can I help?";
+    await access.client.from("connect_messages").insert({
+      workspace_id: access.widget.workspace_id,
+      conversation_id: created.id,
+      sender_type: "assistant",
+      content: welcome,
+      metadata: { source: "welcome" },
+    });
+    return widgetJsonResponse(
+      {
+        messages: [
+          {
+            id: "welcome",
+            sender_type: "assistant",
+            content: welcome,
+            created_at: new Date().toISOString(),
+          },
+        ],
+        agentTyping: false,
+        aiState: "AI_ACTIVE",
+      },
+      200,
+      access.origin
+    );
   }
 
   const { data: messages, error: messagesError } = await access.client
@@ -132,6 +175,7 @@ export async function GET(
     {
       messages: messages.reverse(),
       agentTyping: typingIndicators.length > 0,
+      aiState: conversation.ai_state,
     },
     200,
     access.origin
@@ -202,7 +246,7 @@ export async function POST(
   const { data: activeConversation, error: conversationLookupError } =
     await access.client
       .from("connect_conversations")
-      .select("id, customer_name, customer_email")
+      .select("id, customer_name, customer_email, ai_mode, ai_state")
       .eq("workspace_id", access.widget.workspace_id)
       .eq("widget_id", access.widget.id)
       .eq("visitor_id", session.visitor_id)
@@ -223,7 +267,8 @@ export async function POST(
           visitor_id: session.visitor_id,
           channel: "website",
           status: "waiting",
-          ai_mode: "human_only",
+          ai_mode: "ai_first",
+          ai_state: "AI_ACTIVE",
           subject: "Website chat",
           customer_name: name ?? visitor.full_name,
           customer_email: email ?? visitor.email,
@@ -268,8 +313,102 @@ export async function POST(
     .single();
   if (messageError) throw messageError;
 
+  const { data: conversationControl, error: controlError } = await access.client
+    .from("connect_conversations")
+    .select("id, ai_mode, ai_state")
+    .eq("id", conversationId)
+    .single();
+  if (controlError) throw controlError;
+
+  if (
+    detectHumanRequest(parsed.data.content) ||
+    conversationControl.ai_state === "HANDOVER_REQUESTED" ||
+    conversationControl.ai_state === "WAITING_FOR_AGENT"
+  ) {
+    const handoverUpdate = await access.client
+      .from("connect_conversations")
+      .update({
+        status: "waiting",
+        ai_mode: "human_only",
+        ai_state: "WAITING_FOR_AGENT",
+        escalation_reason: "Customer requested human assistance",
+        handover_requested_at: new Date().toISOString(),
+      })
+      .eq("id", conversationId)
+      .select("id")
+      .maybeSingle();
+    if (handoverUpdate.error) throw handoverUpdate.error;
+    if (!handoverUpdate.data) {
+      return widgetJsonResponse(
+        { message: "Human handover could not be confirmed. Please try again.", conversationId },
+        503,
+        access.origin
+      );
+    }
+    await access.client.from("connect_messages").insert({
+      workspace_id: access.widget.workspace_id,
+      conversation_id: conversationId,
+      sender_type: "system",
+      content: "Human assistance has been requested. The conversation is waiting for an available agent.",
+      metadata: { source: "handover", reason: "customer_request" },
+    });
+    return widgetJsonResponse(
+      {
+        conversationId,
+        message,
+        aiState: "WAITING_FOR_AGENT",
+        handoverRequested: true,
+      },
+      201,
+      access.origin
+    );
+  }
+
+  if (conversationControl.ai_mode === "ai_first" && conversationControl.ai_state === "AI_ACTIVE") {
+    const { data: history } = await access.client
+      .from("connect_messages")
+      .select("sender_type, content")
+      .eq("conversation_id", conversationId)
+      .in("sender_type", ["visitor", "assistant"])
+      .order("created_at", { ascending: true })
+      .limit(40);
+    const language =
+      /\b(bonjour|merci|français|je veux|bonjour|comment)\b/i.test(parsed.data.content) ? "fr" : "en";
+    const ai = await generateGeminiReply({
+      message: parsed.data.content,
+      language,
+      history: (history ?? [])
+        .filter((item) => item.sender_type === "visitor" || item.sender_type === "assistant")
+        .map((item) => ({
+          role: item.sender_type === "visitor" ? ("user" as const) : ("assistant" as const),
+          content: item.content,
+        })),
+    });
+    if (ai.ok) {
+      await access.client.from("connect_messages").insert({
+        workspace_id: access.widget.workspace_id,
+        conversation_id: conversationId,
+        sender_type: "assistant",
+        content: ai.text,
+        metadata: { source: "gemini", model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite" },
+      });
+    } else {
+      const unavailable =
+        language === "fr"
+          ? "Je ne peux pas répondre pour le moment en raison d'un problème technique. Vous pouvez demander à parler à un agent humain."
+          : "I cannot answer right now because the AI support service is unavailable. You can request a human agent.";
+      await access.client.from("connect_messages").insert({
+        workspace_id: access.widget.workspace_id,
+        conversation_id: conversationId,
+        sender_type: "assistant",
+        content: unavailable,
+        metadata: { source: "ai_unavailable", error: ai.error },
+      });
+    }
+  }
+
   return widgetJsonResponse(
-    { conversationId, message },
+    { conversationId, message, aiState: conversationControl.ai_state },
     201,
     access.origin
   );
