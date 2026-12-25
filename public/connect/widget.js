@@ -86,6 +86,8 @@
     var polling = null;
     var shouldStickToBottom = true;
     var lastRenderedFingerprint = "";
+    var waitingStartedAt = null;
+    var waitingFallbackShown = false;
 
     messages.addEventListener("scroll", function () {
       var distanceFromBottom =
@@ -213,9 +215,16 @@
       if (!response.ok) throw new Error("messages");
       var data = await response.json();
       if (data.aiState === "WAITING_FOR_AGENT" || data.aiState === "HANDOVER_REQUESTED") {
-        status.textContent = "Human assistance has been requested. Waiting for an agent.";
+        if (!waitingStartedAt) waitingStartedAt = Date.now();
+        if (!waitingFallbackShown) {
+          status.textContent = "Please hold on while I connect you to a live agent.";
+        }
       } else if (data.aiState === "HUMAN_ACTIVE") {
+        waitingStartedAt = null;
+        waitingFallbackShown = false;
         status.textContent = "A human agent has taken over.";
+      } else if (waitingStartedAt && !waitingFallbackShown) {
+        waitingStartedAt = null;
       }
       renderMessages(data.messages, data.agentTyping === true);
     }
@@ -255,6 +264,10 @@
     handoff.addEventListener("submit", function (event) {
       event.preventDefault();
       var handoffData = new FormData(handoff);
+      var leaveMessage = handoff.querySelector("button").textContent === "Leave message";
+      var handoffContent = leaveMessage
+        ? "Customer left an offline message and requests a follow-up."
+        : "I want to speak with a human agent.";
       ensureSession()
         .then(function () {
           return fetch(
@@ -263,7 +276,7 @@
               method: "POST",
               headers: authHeaders(),
               body: JSON.stringify({
-                content: "I want to speak with a human agent.",
+                content: handoffContent,
                 name: String(handoffData.get("handoff_name") || "").trim(),
                 email: String(handoffData.get("handoff_email") || "").trim(),
               }),
@@ -276,9 +289,31 @@
           return response.json();
         })
         .then(function (data) {
+          if (leaveMessage) {
+            handoff.hidden = true;
+            status.textContent = "Thank you. Your message has been left for the support team.";
+            return refreshMessages();
+          }
           if (data.handoverRequested) {
             handoff.hidden = true;
-            status.textContent = "Human assistance has been requested. Waiting for an agent.";
+            waitingStartedAt = Date.now();
+            waitingFallbackShown = false;
+            status.textContent = "Please hold on while I connect you to a live agent.";
+            window.setInterval(function () {
+              if (!waitingStartedAt || waitingFallbackShown) return;
+              var elapsed = Date.now() - waitingStartedAt;
+              if (elapsed >= 120000) {
+                waitingFallbackShown = true;
+                status.textContent = "Unfortunately, no live agent is available at the moment. Is there anything else I can help you with, or would you like to leave a message below? We will reply within 20 hours. Thank you.";
+                handoff.hidden = false;
+                var handoffButton = handoff.querySelector("button");
+                handoffButton.textContent = "Leave message";
+                return;
+              }
+              if (elapsed >= 30000) {
+                status.textContent = "Please hold on while I connect you to a live agent. You are still in the queue.";
+              }
+            }, 30000);
           } else {
             status.textContent = "The human handover could not be confirmed. Please try again.";
           }
