@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/guards";
+import { isClientProjectSpaceEnabled } from "@/lib/project-space/availability";
 import { isPhase4Enabled } from "@/lib/phase4/availability";
 import {
   projectStatusLabels,
@@ -179,6 +180,14 @@ async function ProjectContent({
         >
           Back to projects
         </Link>
+        {isClientProjectSpaceEnabled() && canManageProject && (
+          <Link
+            className="ml-4 inline-flex min-h-11 items-center text-sm font-medium text-zinc-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+            href={`/admin/projects/${project.id}/space`}
+          >
+            Client Project Space
+          </Link>
+        )}
         <p className="pt-3 text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">
           {companyResult.data.company_name}
         </p>

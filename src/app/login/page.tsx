@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { QuoziraWordmark } from "@/components/quozira-wordmark";
+import Link from "next/link";
 
 export const metadata = {
   title: "Sign in | Quozira Workspace",
@@ -68,6 +69,11 @@ async function LoginContent({
             Android only. Install after downloading.
           </p>
         </div>
+        <p className="mt-5 text-center text-sm text-slate-600">
+          <Link className="font-semibold text-[var(--brand-blue)] underline" href="/development">
+            Explore Quozira Development services
+          </Link>
+        </p>
       </section>
     </main>
   );

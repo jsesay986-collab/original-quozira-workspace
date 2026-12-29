@@ -47,6 +47,19 @@ const nextConfig: NextConfig = {
         ],
       },
       ...[
+        "/project-access",
+        "/project-space/:path*",
+        "/api/project-space/:path*",
+      ].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      })),
+      ...[
         "/quozira-icon-20261224.svg",
         "/quozira-icon-48-20261224.png",
         "/quozira-icon-96-20261224.png",

@@ -38,6 +38,7 @@
     "test:connect:local": "node scripts/test-connect-pglite.mjs",
     "test:mobile-pin:local": "node scripts/test-mobile-pin-security.mjs",
     "test:mobile-auth-session:local": "node scripts/test-mobile-auth-session-pglite.mjs",
+    "test:client-project-space:local": "node scripts/test-client-project-space-pglite.mjs",
     "bootstrap:super-admin": "node --env-file=.env.local scripts/bootstrap-super-admin.mjs"
   },
   "dependencies": {

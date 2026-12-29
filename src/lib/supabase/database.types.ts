@@ -47,6 +47,25 @@ export type ProjectStatus =
   | "on_hold"
   | "completed"
   | "cancelled";
+export type ProjectSpaceStageKey =
+  | "planning"
+  | "design"
+  | "development"
+  | "testing"
+  | "launch";
+export type ProjectSpaceStageStatus =
+  | "not_started"
+  | "in_progress"
+  | "awaiting_approval"
+  | "approved";
+export type ProjectSpaceThreadType = "comment" | "change_request";
+export type ProjectSpaceThreadStatus =
+  | "open"
+  | "reviewing"
+  | "accepted"
+  | "declined"
+  | "completed"
+  | "closed";
 export type TaskStatus = "todo" | "in_progress" | "in_review" | "done";
 export type WorkPriority = "low" | "normal" | "high" | "urgent";
 export type WorkRequestStatus =
@@ -2465,6 +2484,258 @@ export type Database = {
           },
         ];
       };
+      project_space_details: {
+        Row: {
+          project_id: string;
+          enabled: boolean;
+          scope_included: string;
+          scope_excluded: string;
+          preview_path: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          project_id: string;
+          enabled?: boolean;
+          scope_included?: string;
+          scope_excluded?: string;
+          preview_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          enabled?: boolean;
+          scope_included?: string;
+          scope_excluded?: string;
+          preview_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_space_sessions: {
+        Row: {
+          id: string;
+          project_id: string;
+          code_id: string;
+          token_hash: string;
+          expires_at: string;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          code_id: string;
+          token_hash: string;
+          expires_at: string;
+          revoked_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          expires_at?: string;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
+      project_space_codes: {
+        Row: {
+          id: string;
+          project_id: string;
+          code_hash: string;
+          created_by: string;
+          created_at: string;
+          expires_at: string;
+          revoked_at: string | null;
+          last_used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          code_hash: string;
+          created_by: string;
+          created_at?: string;
+          expires_at: string;
+          revoked_at?: string | null;
+          last_used_at?: string | null;
+        };
+        Update: {
+          revoked_at?: string | null;
+          last_used_at?: string | null;
+        };
+        Relationships: [];
+      };
+      project_space_rate_limits: {
+        Row: {
+          key_hash: string;
+          attempts: number;
+          window_started_at: string;
+          window_ends_at: string;
+        };
+        Insert: {
+          key_hash: string;
+          attempts: number;
+          window_started_at: string;
+          window_ends_at: string;
+        };
+        Update: {
+          attempts?: number;
+          window_started_at?: string;
+          window_ends_at?: string;
+        };
+        Relationships: [];
+      };
+      project_space_stages: {
+        Row: {
+          id: string;
+          project_id: string;
+          stage_key: ProjectSpaceStageKey;
+          status: ProjectSpaceStageStatus;
+          sort_order: number;
+          summary: string;
+          updated_by: string | null;
+          updated_at: string;
+          approved_at: string | null;
+          approved_by_session_id: string | null;
+          approved_by_name: string | null;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          stage_key: ProjectSpaceStageKey;
+          status?: ProjectSpaceStageStatus;
+          sort_order: number;
+          summary?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+          approved_at?: string | null;
+          approved_by_session_id?: string | null;
+          approved_by_name?: string | null;
+        };
+        Update: {
+          status?: ProjectSpaceStageStatus;
+          summary?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+          approved_at?: string | null;
+          approved_by_session_id?: string | null;
+          approved_by_name?: string | null;
+        };
+        Relationships: [];
+      };
+      project_space_threads: {
+        Row: {
+          id: string;
+          project_id: string;
+          thread_type: ProjectSpaceThreadType;
+          title: string;
+          status: ProjectSpaceThreadStatus;
+          created_by_session_id: string | null;
+          created_by_staff_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          thread_type: ProjectSpaceThreadType;
+          title: string;
+          status?: ProjectSpaceThreadStatus;
+          created_by_session_id?: string | null;
+          created_by_staff_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: ProjectSpaceThreadStatus;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      project_space_messages: {
+        Row: {
+          id: string;
+          thread_id: string;
+          body: string;
+          is_internal: boolean;
+          created_by_session_id: string | null;
+          created_by_staff_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          thread_id: string;
+          body: string;
+          is_internal?: boolean;
+          created_by_session_id?: string | null;
+          created_by_staff_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          body?: string;
+          is_internal?: boolean;
+        };
+        Relationships: [];
+      };
+      project_space_files: {
+        Row: {
+          id: string;
+          project_id: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: string;
+          size_bytes: number;
+          uploaded_by_session_id: string | null;
+          uploaded_by_staff_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          storage_path: string;
+          original_filename: string;
+          content_type: string;
+          size_bytes: number;
+          uploaded_by_session_id?: string | null;
+          uploaded_by_staff_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          original_filename?: string;
+        };
+        Relationships: [];
+      };
+      project_space_audit_events: {
+        Row: {
+          id: string;
+          project_id: string;
+          actor_staff_id: string | null;
+          actor_session_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          old_data: Json | null;
+          new_data: Json | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          actor_staff_id?: string | null;
+          actor_session_id?: string | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          old_data?: Json | null;
+          new_data?: Json | null;
+          created_at?: string;
+        };
+        Update: {
+          old_data?: Json | null;
+          new_data?: Json | null;
+        };
+        Relationships: [];
+      };
       project_members: {
         Row: {
           id: string;
@@ -3793,6 +4064,99 @@ export type Database = {
           credit_total: number;
           balance: number;
         }[];
+      };
+      project_space_exchange_code: {
+        Args: {
+          target_code_hash: string;
+          target_rate_key_hash: string;
+          target_session_hash: string;
+          target_session_seconds: number;
+        };
+        Returns: {
+          project_id: string;
+          session_expires_at: string;
+        }[];
+      };
+      project_space_session_project: {
+        Args: { target_session_hash: string };
+        Returns: { project_id: string; session_id: string }[];
+      };
+      project_space_revoke_session: {
+        Args: { target_session_hash: string };
+        Returns: boolean;
+      };
+      project_space_approve_stage: {
+        Args: {
+          target_session_hash: string;
+          target_stage_id: string;
+          target_approver_name: string;
+        };
+        Returns: boolean;
+      };
+      project_space_create_thread: {
+        Args: {
+          target_session_hash: string;
+          target_thread_type: string;
+          target_title: string;
+          target_body: string;
+        };
+        Returns: string;
+      };
+      project_space_reply_to_thread: {
+        Args: {
+          target_session_hash: string;
+          target_thread_id: string;
+          target_body: string;
+        };
+        Returns: string;
+      };
+      project_space_admin_save_details: {
+        Args: {
+          target_staff_id: string;
+          target_project_id: string;
+          target_enabled: boolean;
+          target_scope_included: string;
+          target_scope_excluded: string;
+          target_preview_path: string | null;
+        };
+        Returns: boolean;
+      };
+      project_space_admin_issue_code: {
+        Args: {
+          target_staff_id: string;
+          target_project_id: string;
+          target_code_hash: string;
+          target_expires_at: string;
+        };
+        Returns: string;
+      };
+      project_space_admin_revoke_code: {
+        Args: {
+          target_staff_id: string;
+          target_project_id: string;
+          target_code_id: string;
+        };
+        Returns: boolean;
+      };
+      project_space_admin_update_stage: {
+        Args: {
+          target_staff_id: string;
+          target_stage_id: string;
+          target_status: string;
+          target_summary: string;
+        };
+        Returns: boolean;
+      };
+      project_space_admin_update_thread: {
+        Args: {
+          target_staff_id: string;
+          target_project_id: string;
+          target_thread_id: string;
+          target_status: string | null;
+          target_body: string;
+          target_internal: boolean;
+        };
+        Returns: boolean;
       };
       create_starter_departments: {
         Args: Record<PropertyKey, never>;

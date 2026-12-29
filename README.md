@@ -55,6 +55,13 @@ Before configuring mailboxes:
 Workspace sends only manually composed messages. Incoming mail remains in Zoho
 Mail, and ticket/work-request email automation is not enabled.
 
+## Client Project Space
+
+The opt-in client project experience, its private preview gateway, environment
+setup, and local security test are documented in
+[docs/CLIENT_PROJECT_SPACE.md](docs/CLIENT_PROJECT_SPACE.md). The feature remains
+disabled until `CLIENT_PROJECT_SPACE_ENABLED=true` is explicitly configured.
+
 ## Mobile App (Android & iOS)
 
 This project can be built as a native mobile application for Android and iOS using Capacitor:
